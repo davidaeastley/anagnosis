@@ -1,0 +1,8 @@
+'In'                 lemma='in'            pos=ADP      tag=preposition/ablative morph=
+'principio'          lemma='principium'    pos=NOUN     tag=noun       morph=Case=Abl|Gender=Neut|Number=Sing
+'creauit'            lemma='creo'          pos=VERB     tag=verb       morph=Aspect=Perf|Mood=Ind|Number=Sing|Person=3|Tense=Past|VerbForm=Fin|Voice=Act
+'Deus'               lemma='deus'          pos=NOUN     tag=noun       morph=Case=Nom|Gender=Masc|Number=Sing
+'caelum'             lemma='caelum'        pos=NOUN     tag=noun       morph=Case=Acc|Gender=Neut|Number=Sing
+'et'                 lemma='et'            pos=CCONJ    tag=conjunction/coordinating morph=
+'terram'             lemma='terra'         pos=NOUN     tag=noun       morph=Case=Acc|Gender=Fem|Number=Sing
+'.'                  lemma='.'             pos=PUNCT    tag=punc       morph=

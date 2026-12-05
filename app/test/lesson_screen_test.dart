@@ -1,0 +1,106 @@
+import 'package:biblical_languages/data/demo_sources.dart';
+import 'package:biblical_languages/data/sources.dart';
+import 'package:biblical_languages/ui/lesson_screen.dart';
+import 'package:flutter/material.dart';
+import 'package:flutter_test/flutter_test.dart';
+
+void main() {
+  testWidgets('a vocab lesson lists its words and finishing it introduces them + completes the lesson',
+      (tester) async {
+    final vocab = DemoVocabSource();
+    final progress = DemoProgressStore();
+    const spec = LessonSpec.vocab(index: 0, vocabOffset: 0, vocabCount: 3);
+
+    await tester.pumpWidget(MaterialApp(
+      home: LessonScreen(
+        language: 'hebrew',
+        spec: spec,
+        vocab: vocab,
+        parsing: vocab,
+        reading: vocab,
+        progress: progress,
+      ),
+    ));
+    await tester.pumpAndSettle();
+
+    expect(find.byType(Card), findsWidgets);
+    expect(find.text('Finish lesson'), findsOneWidget);
+
+    await tester.tap(find.text('Finish lesson'));
+    await tester.pumpAndSettle();
+
+    expect(await progress.lessonsCompletedCount('hebrew'), 1);
+    expect((await progress.introducedStrongs('hebrew')).length, greaterThanOrEqualTo(3));
+  });
+
+  testWidgets('a concept lesson explains the concept and lets you drill it, then finish',
+      (tester) async {
+    final vocab = DemoVocabSource();
+    final progress = DemoProgressStore();
+    final concept = conceptsForLanguage('hebrew').first;
+    final spec = LessonSpec.concept(index: 0, concept: concept);
+
+    await tester.pumpWidget(MaterialApp(
+      home: LessonScreen(
+        language: 'hebrew',
+        spec: spec,
+        vocab: vocab,
+        parsing: vocab,
+        reading: vocab,
+        progress: progress,
+      ),
+    ));
+    await tester.pumpAndSettle();
+
+    expect(find.text(concept.label), findsOneWidget);
+
+    // Finish is disabled until the drill is answered.
+    final finishButton = tester.widget<FilledButton>(find.widgetWithText(FilledButton, 'Finish lesson'));
+    expect(finishButton.onPressed, isNull);
+
+    await tester.tap(find.text('Try it'));
+    await tester.pumpAndSettle();
+
+    await tester.tap(find.byType(ListTile).first);
+    await tester.pumpAndSettle();
+
+    final finishButtonAfter = tester.widget<FilledButton>(find.widgetWithText(FilledButton, 'Finish lesson'));
+    expect(finishButtonAfter.onPressed, isNotNull);
+
+    await tester.ensureVisible(find.text('Finish lesson'));
+    await tester.tap(find.text('Finish lesson'), warnIfMissed: false);
+    await tester.pumpAndSettle();
+
+    expect(await progress.lessonsCompletedCount('hebrew'), 1);
+  });
+
+  testWidgets('a reading checkpoint lesson offers to start reading and completes on return',
+      (tester) async {
+    final vocab = DemoVocabSource();
+    final progress = DemoProgressStore();
+    const spec = LessonSpec.reading(index: 0, readingReference: 'Genesis 1');
+
+    await tester.pumpWidget(MaterialApp(
+      home: LessonScreen(
+        language: 'hebrew',
+        spec: spec,
+        vocab: vocab,
+        parsing: vocab,
+        reading: vocab,
+        progress: progress,
+      ),
+    ));
+    await tester.pumpAndSettle();
+
+    expect(find.text('Start reading'), findsOneWidget);
+
+    await tester.tap(find.text('Start reading'));
+    await tester.pumpAndSettle();
+
+    // Pop the pushed ReadingScreen to simulate the learner finishing it.
+    await tester.pageBack();
+    await tester.pumpAndSettle();
+
+    expect(await progress.lessonsCompletedCount('hebrew'), 1);
+  });
+}

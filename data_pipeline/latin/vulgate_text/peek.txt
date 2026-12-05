@@ -1,0 +1,42 @@
+<?xml version="1.0" encoding="utf-8"?><usfx xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" xsi:noNamespaceSchemaLocation="https://eBible.org/usfx.xsd"><languageCode>lat</languageCode>
+<book id="GEN"><id id="GEN">
+</id><h>GENESIS
+</h><toc level="1">INCIPIT LIBER BERESIT ID EST GENESIS
+</toc><toc level="2">GENESIS
+</toc><p sfm="mt" style="mt1">INCIPIT LIBER BERESIT ID EST GENESIS
+</p>
+
+<c id="1" />
+<p style="p"><v id="1" bcv="GEN.1.1" />In principio creavit Deus cælum et terram.<f caller="+"><fr>1:1
+</fr><fk>In principio creavit,
+</fk><ft> etc. Non dicit: In principio dicit Deus, Fiat cœlum et terra. Sed dixit:
+</ft><fk>Fiat lux, et facta est lux,
+</fk><ft> quoniam universaliter nomine cœli et terræ comprehendendum erat quidquid fecit Deus, deinde per partes explicandum quomodo fecit. Unde sequitur:
+</ft><fk>Dixit Deus, Fiat,
+</fk><ft> id est, per verbum suum fecit. Vel quia cum primum fiebat informis materia spiritualis, vel corporalis, non erat dicendum:
+</ft><fk>Dixit Deus, Fiat;
+</fk><ft> incongruum enim erat a Deo dici,
+</ft><fk>fiat,
+</fk><ft> quia formam verbi non imitatur imperfectio, nisi cum generis sui conversione ad creatorem sit perfecta creatura; ut cum dicitur:
+</ft><fk>Dixit Deus, Fiat,
+</fk><ft> intelligamus eum ad se imperfectionem creaturæ revocare. Cum ergo dicitur:
+</ft><fk>In principio fecit Deus cœlum et terram,
+</fk><ft> commemoratio Filii fit, quia principium est; sed cum dicitur:
+</ft><fk>Dixit Deus, Fiat,
+</fk><ft> commemoratur quia Verbum est. Per principium notat exordium creaturæ existentis ab illo; per Verbum, perfectionem creaturæ ab illo ad ipsum revocatæ, ut formetur imitando formam Verbi incommutabilem. Non enim habet vitam informem Verbum Dei, cui est idem esse quod vivere; imo idem vivere quod beate vivere. Creatura vero spiritualis habet informem vitam, cui non est hoc esse quod vivere; nec vivere quod beate vivere: quia, aversa a sapientia Dei, stulte et misere vivit.
+</ft><fk>In principio,
+</fk><ft> etc. BEDA, Hexæm. lib. 1, tom. 2, col. 13a. Creationem mundi insinuans Scriptura, primo verbo æternitatem et omnipotentiam Dei ostendit: quem enim in principio temporum mundum creasse perhibet, eumdem ante tempora æternaliter significat exstitisse. Et quem in conditionis initio cœlum et terram creasse narrat, tanta celeritate operationis omnipotentem esse declarat, cui voluisse, facere est. Bene ergo dicitur:
+</ft><fk>In principio creavit,
+</fk><ft> etc. Utrumque scilicet, simul, quamvis utrumque simul ab homine non dicatur. Unde propheta terram in initio factam ostendit dicens, Psal. 101:
+</ft><fk>Initio tu, Domine, terram fundasti,
+</fk><ft> etc.
+</ft><fk>In principio,
+</fk><ft> etc. Cœlum non visibile firmamentum, sed empyreum, id est, igneum vel intellectuale, quod non ab ardore, sed a splendore dicitur, quod statim repletum est angelis. Unde in Job 38:
+</ft><fk>Ubi eras cum me laudarent astra matutina,
+</fk><ft> etc. Et nota tria hic commemorari elementa. Nomine cœli, ærem intelligimus. Nomine terræ, ipsam et ignem qui in ea latet. Quarti, id est, aquæ in sequentibus fit mentio. ALCUIN. in Gen. tom. 1
+</ft><fk>In principio.
+</fk><ft> Filio, quo humanato patuit qui essent cœlestes, qui terreni. Cœlum, creatura spiritualis, ab exordio perfecta et beata. Terra, corporalis materies adhuc imperfecta. Cœlum, informem materiam spiritualis vitæ, sicut in se potest existere non conversa ad Creatorem in quo formatur. Terram, corporalem, sine omni qualitate quæ apparet in materia formata. BEDA in Gen., tom. 2, col. 191 Scriptura ait:
+</ft><fk>Qui fecisti mundum de materia informi Sap. 11.
+</fk><ft> Materia facta est de nihilo. Species mundi de materia informi. Proinde duas res fecit Deus ante omne tempus, angelicam creaturam et materiam informem. Quamvis enim Salomon dicat:
+</ft><fk>Qui vivit in æternum, creavit omnia simul
+</fk><ft> Eccli. 18, secundum originem tamen informis materies antecedit formatam speciem. Itaque mundum, et angelos, et animam de nihilo fecit Deus: hominem et creaturas c

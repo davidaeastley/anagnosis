@@ -1,0 +1,5 @@
+# Machine-generated build/tooling caches — regenerated automatically by
+# `flutter pub get`/`flutter build` and `pip install`, not project content.
+app/build/
+app/.dart_tool/
+data_pipeline/latin/.venv/

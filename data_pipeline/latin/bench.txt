@@ -1,0 +1,2 @@
+150 verses in 1.18s = 126.8 verses/sec
+Full 35809-verse corpus estimate: 4.7 minutes
