@@ -2,6 +2,7 @@ import '../parsing/latin_morph_parser.dart';
 import '../parsing/morph_parser.dart';
 import '../srs/fsrs.dart';
 import 'grammar_concepts.dart';
+import 'study_plan.dart';
 import 'vocab_word.dart';
 
 /// Every language this app currently teaches, in the order shown in the UI.
@@ -375,6 +376,17 @@ abstract class ProgressStore {
   /// the recorded count, so re-opening a finished lesson can't move progress
   /// backwards.
   Future<void> completeLesson(String language, int lessonIndex);
+
+  /// Phase 12: the learner's active study plan for [language], or null if
+  /// they haven't set one. Passing null to [saveStudyPlan] clears it.
+  Future<StudyPlan?> loadStudyPlan(String language);
+  Future<void> saveStudyPlan(String language, StudyPlan? plan);
+
+  /// Every lesson-completion timestamp for [language] on or after [since] —
+  /// the raw data Phase 12's pacing math (see computeStudyPlanProgress) is
+  /// built from. Distinct from [lessonsCompletedCount], which only tracks
+  /// the current total, not when each one happened.
+  Future<List<DateTime>> lessonCompletionsSince(String language, DateTime since);
 }
 
 // ---------------------------------------------------------------------------
@@ -494,6 +506,25 @@ List<LessonSpec> lessonsForLanguage(String language) {
   }
 
   return lessons;
+}
+
+/// The 0-based lesson index at which [blockLabel] (see [kLessonBlocks])
+/// begins in [language]'s lesson sequence — e.g. "reach Year 2" (Phase 12's
+/// target-date study plans) means "complete every lesson before this index."
+/// Replays the same running vocab offset [lessonsForLanguage] itself
+/// advances through (same technique as learn_screen.dart's block grouping),
+/// so this can never drift out of sync with the real sequence. Returns the
+/// total lesson count if [blockLabel] never starts for this language (e.g. a
+/// stale label from an older block catalog).
+int lessonIndexWhereBlockBegins(String language, String blockLabel) {
+  final lessons = lessonsForLanguage(language);
+  var runningOffset = 0;
+  for (var i = 0; i < lessons.length; i++) {
+    if (lessonBlockLabel(language, runningOffset) == blockLabel) return i;
+    final spec = lessons[i];
+    if (spec.kind == LessonKind.vocab) runningOffset += spec.vocabCount!;
+  }
+  return lessons.length;
 }
 
 /// A short, hand-written (never textbook-copied) orientation sentence for a

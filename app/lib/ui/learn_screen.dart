@@ -4,6 +4,7 @@ import '../data/grammar_concepts.dart';
 import '../data/sources.dart';
 import 'lesson_screen.dart';
 import 'parsing_screen.dart';
+import 'study_plan_screen.dart';
 
 /// Phase 11: the graded lesson sequence — this app's main "Learn" feature.
 /// Shows every lesson from [lessonsForLanguage], locked in strict sequence:
@@ -104,6 +105,15 @@ class _LearnScreenState extends State<LearnScreen> {
       appBar: AppBar(
         title: Text('${languageLabel(widget.language)} learn'),
         actions: [
+          IconButton(
+            icon: const Icon(Icons.flag_outlined),
+            tooltip: 'Study plan',
+            onPressed: () => Navigator.of(context).push(
+              MaterialPageRoute(
+                builder: (_) => StudyPlanScreen(language: widget.language, progress: widget.progress),
+              ),
+            ),
+          ),
           IconButton(
             icon: const Icon(Icons.fitness_center),
             tooltip: 'Free practice: parsing drills',

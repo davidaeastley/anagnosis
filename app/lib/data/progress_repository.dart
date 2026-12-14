@@ -4,6 +4,7 @@ import 'package:sqflite_common/sqlite_api.dart';
 
 import '../srs/fsrs.dart';
 import 'sources.dart';
+import 'study_plan.dart';
 
 /// XP awarded per vocab review (any rating) and per correct parsing answer —
 /// see [ProgressRepository.totalXp].
@@ -14,7 +15,7 @@ const int kCorrectParseXp = 10;
 /// to [onUpgradeProgressDb] to carry existing local progress forward. This is
 /// someone's real review history — a local-only SRS store with no backend to
 /// fall back on, so schema changes must never require wiping it.
-const int kProgressDbVersion = 7;
+const int kProgressDbVersion = 8;
 
 /// Schema as of the current version — used only for a brand-new database.
 /// An existing (older) database instead goes through [onUpgradeProgressDb],
@@ -83,10 +84,18 @@ const String kProgressSchema = '''
     completed_count INTEGER NOT NULL
   );
 
+  CREATE TABLE IF NOT EXISTS lesson_completion_log (
+    id INTEGER PRIMARY KEY AUTOINCREMENT,
+    language TEXT NOT NULL,
+    lesson_index INTEGER NOT NULL,
+    completed_at TEXT NOT NULL
+  );
+
   CREATE INDEX IF NOT EXISTS idx_card_state_due ON card_state(due_at);
   CREATE INDEX IF NOT EXISTS idx_review_log_date ON review_log(reviewed_at);
   CREATE INDEX IF NOT EXISTS idx_parsing_log_date ON parsing_log(answered_at);
   CREATE INDEX IF NOT EXISTS idx_concept_state_due ON concept_state(due_at);
+  CREATE INDEX IF NOT EXISTS idx_lesson_completion_log_date ON lesson_completion_log(language, completed_at);
 ''';
 
 /// `onCreate`: fires for a brand-new database file. It ALSO runs the same
@@ -107,6 +116,7 @@ Future<void> onCreateProgressDb(Database db, int version) async {
   await _ensureConceptStateTable(db);
   await _ensureTextbooksTable(db);
   await _ensureLessonProgressTable(db);
+  await _ensureLessonCompletionLogTable(db);
 }
 
 Future<void> createProgressSchema(Database db) async {
@@ -127,6 +137,7 @@ Future<void> onUpgradeProgressDb(Database db, int oldVersion, int newVersion) as
   await _ensureConceptStateTable(db);
   await _ensureTextbooksTable(db);
   await _ensureLessonProgressTable(db);
+  await _ensureLessonCompletionLogTable(db);
 }
 
 /// Adds `introduced_at` if `card_state` doesn't already have it, and
@@ -227,6 +238,24 @@ Future<void> _ensureLessonProgressTable(Database db) async {
       completed_count INTEGER NOT NULL
     )
   ''');
+}
+
+/// v8 adds a timestamped lesson-completion log (Phase 12): unlike
+/// lesson_progress's single running count, this records *when* each lesson
+/// was finished — the raw material study-plan pacing math needs (recent
+/// completions/week) that a bare count can't answer.
+Future<void> _ensureLessonCompletionLogTable(Database db) async {
+  await db.execute('''
+    CREATE TABLE IF NOT EXISTS lesson_completion_log (
+      id INTEGER PRIMARY KEY AUTOINCREMENT,
+      language TEXT NOT NULL,
+      lesson_index INTEGER NOT NULL,
+      completed_at TEXT NOT NULL
+    )
+  ''');
+  await db.execute(
+    'CREATE INDEX IF NOT EXISTS idx_lesson_completion_log_date ON lesson_completion_log(language, completed_at)',
+  );
 }
 
 /// Local-only progress store: card scheduling state (one row per word the
@@ -657,5 +686,50 @@ class ProgressRepository implements ProgressStore, SettingsStore, TextbookStore 
       {'language': language, 'completed_count': next},
       conflictAlgorithm: ConflictAlgorithm.replace,
     );
+    await db.insert('lesson_completion_log', {
+      'language': language,
+      'lesson_index': lessonIndex,
+      'completed_at': DateTime.now().toIso8601String(),
+    });
+  }
+
+  String _studyPlanSettingsKey(String language) => 'study_plan_$language';
+
+  @override
+  Future<StudyPlan?> loadStudyPlan(String language) async {
+    final rows = await db.query(
+      'settings',
+      where: 'key = ?',
+      whereArgs: [_studyPlanSettingsKey(language)],
+      limit: 1,
+    );
+    if (rows.isEmpty) return null;
+    final json = jsonDecode(rows.first['value'] as String) as Map<String, Object?>;
+    return StudyPlan.fromJson(json);
+  }
+
+  @override
+  Future<void> saveStudyPlan(String language, StudyPlan? plan) async {
+    final key = _studyPlanSettingsKey(language);
+    if (plan == null) {
+      await db.delete('settings', where: 'key = ?', whereArgs: [key]);
+      return;
+    }
+    await db.insert(
+      'settings',
+      {'key': key, 'value': jsonEncode(plan.toJson())},
+      conflictAlgorithm: ConflictAlgorithm.replace,
+    );
+  }
+
+  @override
+  Future<List<DateTime>> lessonCompletionsSince(String language, DateTime since) async {
+    final rows = await db.query(
+      'lesson_completion_log',
+      columns: ['completed_at'],
+      where: 'language = ? AND completed_at >= ?',
+      whereArgs: [language, since.toIso8601String()],
+    );
+    return rows.map((r) => DateTime.parse(r['completed_at'] as String)).toList();
   }
 }

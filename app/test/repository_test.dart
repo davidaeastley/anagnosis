@@ -4,6 +4,7 @@ import 'dart:io';
 import 'package:biblical_languages/data/interlinear_repository.dart';
 import 'package:biblical_languages/data/progress_repository.dart';
 import 'package:biblical_languages/data/sources.dart';
+import 'package:biblical_languages/data/study_plan.dart';
 import 'package:biblical_languages/srs/fsrs.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:path/path.dart' as p;
@@ -459,6 +460,57 @@ void main() {
 
       await repo.completeLesson('hebrew', 0);
       expect(await repo.lessonsCompletedCount('hebrew'), 3);
+    });
+
+    test('completeLesson records a timestamped entry in the completion log, once per real advance', () async {
+      final before = DateTime.now().subtract(const Duration(seconds: 1));
+      await repo.completeLesson('hebrew', 0);
+      await repo.completeLesson('hebrew', 1);
+      await repo.completeLesson('hebrew', 0); // no-op: already behind the recorded count
+
+      final entries = await repo.lessonCompletionsSince('hebrew', before);
+      expect(entries.length, 2);
+    });
+
+    test('lessonCompletionsSince only returns entries on/after the cutoff, and is per-language', () async {
+      final cutoff = DateTime.now();
+      await repo.completeLesson('greek', 0);
+
+      expect(await repo.lessonCompletionsSince('greek', cutoff), hasLength(1));
+      expect(await repo.lessonCompletionsSince('greek', cutoff.add(const Duration(days: 1))), isEmpty);
+      expect(await repo.lessonCompletionsSince('latin', cutoff), isEmpty);
+    });
+
+    test('loadStudyPlan returns null when nothing has been saved yet', () async {
+      expect(await repo.loadStudyPlan('hebrew'), isNull);
+    });
+
+    test('saveStudyPlan persists and round-trips a target-date plan', () async {
+      final plan = StudyPlan.targetDate(targetBlockLabel: 'Year 2', targetDate: DateTime(2027, 6, 1));
+      await repo.saveStudyPlan('hebrew', plan);
+
+      final loaded = await repo.loadStudyPlan('hebrew');
+      expect(loaded, isNotNull);
+      expect(loaded!.mode, StudyPlanMode.targetDate);
+      expect(loaded.targetBlockLabel, 'Year 2');
+      expect(loaded.targetDate, DateTime(2027, 6, 1));
+    });
+
+    test('saveStudyPlan persists and round-trips a volume plan, and is per-language', () async {
+      await repo.saveStudyPlan('greek', const StudyPlan.volume(lessonsPerWeek: 7));
+
+      final greekPlan = await repo.loadStudyPlan('greek');
+      expect(greekPlan!.mode, StudyPlanMode.volume);
+      expect(greekPlan.lessonsPerWeek, 7);
+      expect(await repo.loadStudyPlan('latin'), isNull);
+    });
+
+    test('saveStudyPlan with null clears a previously saved plan', () async {
+      await repo.saveStudyPlan('hebrew', const StudyPlan.volume(lessonsPerWeek: 3));
+      expect(await repo.loadStudyPlan('hebrew'), isNotNull);
+
+      await repo.saveStudyPlan('hebrew', null);
+      expect(await repo.loadStudyPlan('hebrew'), isNull);
     });
   });
 

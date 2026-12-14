@@ -5,6 +5,7 @@ import '../parsing/morph_parser.dart';
 import '../srs/fsrs.dart';
 import 'progress_repository.dart' show kCorrectParseXp, kReviewXp;
 import 'sources.dart';
+import 'study_plan.dart';
 import 'vocab_word.dart';
 
 /// Pure in-memory stand-ins for [VocabSource]/[ProgressStore], used only by
@@ -387,6 +388,7 @@ class DemoProgressStore implements ProgressStore {
   }
 
   final Map<String, int> _lessonsCompleted = {};
+  final List<({String language, int lessonIndex, DateTime at})> _lessonCompletionLog = [];
 
   @override
   Future<int> lessonsCompletedCount(String language) async => _lessonsCompleted[language] ?? 0;
@@ -395,6 +397,27 @@ class DemoProgressStore implements ProgressStore {
   Future<void> completeLesson(String language, int lessonIndex) async {
     final current = _lessonsCompleted[language] ?? 0;
     final next = lessonIndex + 1;
-    if (next > current) _lessonsCompleted[language] = next;
+    if (next > current) {
+      _lessonsCompleted[language] = next;
+      _lessonCompletionLog.add((language: language, lessonIndex: lessonIndex, at: DateTime.now()));
+    }
+  }
+
+  final Map<String, StudyPlan?> _studyPlans = {};
+
+  @override
+  Future<StudyPlan?> loadStudyPlan(String language) async => _studyPlans[language];
+
+  @override
+  Future<void> saveStudyPlan(String language, StudyPlan? plan) async {
+    _studyPlans[language] = plan;
+  }
+
+  @override
+  Future<List<DateTime>> lessonCompletionsSince(String language, DateTime since) async {
+    return _lessonCompletionLog
+        .where((e) => e.language == language && !e.at.isBefore(since))
+        .map((e) => e.at)
+        .toList();
   }
 }
