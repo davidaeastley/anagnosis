@@ -35,9 +35,20 @@ ThemeData themeForViewMode(ViewMode mode) {
     appBarTheme: AppBarTheme(backgroundColor: colors.panel, foregroundColor: colors.text),
     cardColor: colors.panel,
     dividerColor: colors.line,
+    // Bundled Noto Serif Hebrew/Greek (SIL OFL — see app/fonts/OFL-*.txt) as a
+    // fallback, app-wide: the default font (Roboto) has no Hebrew niqqud or
+    // Greek polytonic-diacritic glyphs, so without this, Hebrew/Greek text
+    // anywhere in the app (vocab cards, grammar examples, reading mode, etc.)
+    // falls back to whatever the device happens to ship — correct on some
+    // phones, tofu boxes or badly-positioned vowel points on others. Flutter
+    // picks the first font in the fallback list that actually has a given
+    // character's glyph, so this needs no per-widget wiring: plain Latin text
+    // keeps using the theme's default font, Hebrew/Greek characters resolve
+    // to these automatically wherever they appear.
     textTheme: ThemeData(brightness: brightness).textTheme.apply(
           bodyColor: colors.text,
           displayColor: colors.text,
+          fontFamilyFallback: const ['Noto Serif Hebrew', 'Noto Serif'],
         ),
   );
 }

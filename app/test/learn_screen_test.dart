@@ -1,5 +1,4 @@
 import 'package:biblical_languages/data/demo_sources.dart';
-import 'package:biblical_languages/data/sources.dart';
 import 'package:biblical_languages/ui/learn_screen.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
