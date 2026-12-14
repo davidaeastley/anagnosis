@@ -23,7 +23,19 @@ class ParsingCandidate {
   final String surface;
   final String reference; // e.g. "Genesis 1:1"
   final ParsedForm parsedForm;
-  const ParsingCandidate({required this.surface, required this.reference, required this.parsedForm});
+
+  /// This word's Strong's number, if the corpus tagged one — doubles as the
+  /// lemma key [VocabSource.wordByStrong] is keyed on, so a produce-mode
+  /// drill can show the word's gloss alongside its target morphology. Null
+  /// for a word the corpus didn't tag with a number (rare, but possible).
+  final int? strong;
+
+  const ParsingCandidate({
+    required this.surface,
+    required this.reference,
+    required this.parsedForm,
+    this.strong,
+  });
 }
 
 /// A restriction on which attested words [ParsingSource.randomParsingCandidate]
@@ -239,6 +251,13 @@ abstract class VocabSource {
   Future<VocabWord?> wordByStrong(String language, int strong);
   Future<int> totalWordCount(String language);
 
+  /// Free-text lookup across [language]'s vocabulary — matches a substring of
+  /// the lemma, transliteration, or English gloss, so it doubles as a
+  /// reverse (English -> Hebrew/Greek/Latin) dictionary search. Not limited
+  /// to introduced words, unlike [BankScreen]'s other tabs: this is a plain
+  /// reference lookup, independent of SRS state.
+  Future<List<VocabWord>> searchWords(String language, String query, {int limit = 50});
+
   /// What % of the corpus's word occurrences are covered by the top
   /// [introducedCount] words by frequency rank — the "top N words cover X%
   /// of the text" stat BYU/Biblingo use to motivate frequency-first study.
@@ -387,6 +406,20 @@ abstract class ProgressStore {
   /// built from. Distinct from [lessonsCompletedCount], which only tracks
   /// the current total, not when each one happened.
   Future<List<DateTime>> lessonCompletionsSince(String language, DateTime since);
+
+  /// Every review/lesson record this app keeps locally — vocab and concept
+  /// SRS state, review/parsing history, settings, and lesson progress —
+  /// serialized to a single pasteable JSON string. Deliberately excludes
+  /// [TextbookStore]'s imported files: their [TextbookInfo.filePath] points
+  /// into this device's private storage, so a path copied to another device
+  /// would be meaningless (or worse, collide with something unrelated there).
+  Future<String> exportProgressBackup();
+
+  /// Replaces every table [exportProgressBackup] covers with the contents of
+  /// [json] (previously produced by that same method) — a full overwrite, not
+  /// a merge, so this is the "restore on a new device" / "undo a mistake"
+  /// path, not something to run casually.
+  Future<void> importProgressBackup(String json);
 }
 
 // ---------------------------------------------------------------------------

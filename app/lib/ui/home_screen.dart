@@ -95,7 +95,11 @@ class _HomeScreenState extends State<HomeScreen> {
             tooltip: 'Settings',
             onPressed: () => Navigator.of(context).push(
               MaterialPageRoute(
-                builder: (_) => SettingsScreen(settings: widget.settings, onChanged: widget.onSettingsChanged),
+                builder: (_) => SettingsScreen(
+                  settings: widget.settings,
+                  onChanged: widget.onSettingsChanged,
+                  progress: widget.progress,
+                ),
               ),
             ),
           ),

@@ -122,6 +122,7 @@ class _LearnScreenState extends State<LearnScreen> {
                 builder: (_) => ParsingScreen(
                   language: widget.language,
                   parsing: widget.parsing,
+                  vocab: widget.vocab,
                   progress: widget.progress,
                 ),
               ),

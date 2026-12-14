@@ -56,6 +56,21 @@ class InterlinearRepository implements VocabSource, ParsingSource, ReadingSource
   }
 
   @override
+  Future<List<VocabWord>> searchWords(String language, String query, {int limit = 50}) async {
+    final q = query.trim();
+    if (q.isEmpty) return [];
+    final like = '%$q%';
+    final rows = await db.query(
+      'word_frequency',
+      where: 'language = ? AND (lemma LIKE ? OR transliteration LIKE ? OR gloss LIKE ?)',
+      whereArgs: [language, like, like, like],
+      orderBy: 'rank ASC',
+      limit: limit,
+    );
+    return rows.map(VocabWord.fromMap).toList();
+  }
+
+  @override
   Future<int> totalWordCount(String language) async {
     final result = await db.rawQuery(
       'SELECT COUNT(*) as c FROM word_frequency WHERE language = ?',
@@ -105,6 +120,7 @@ class InterlinearRepository implements VocabSource, ParsingSource, ReadingSource
         for (final item in arr) {
           if (item is! List || item.length < 3) continue;
           final surface = (item[0] as String).replaceAll('/', '');
+          final strongRaw = item[1] as String?;
           final morph = item[2] as String?;
           if (morph == null) continue;
 
@@ -114,7 +130,12 @@ class InterlinearRepository implements VocabSource, ParsingSource, ReadingSource
             _ => parseGreekMorph(morph),
           };
           if (parsed != null && (filter == null || filter.matches(parsed))) {
-            candidates.add(ParsingCandidate(surface: surface, reference: ref, parsedForm: parsed));
+            candidates.add(ParsingCandidate(
+              surface: surface,
+              reference: ref,
+              parsedForm: parsed,
+              strong: _mainStrong(strongRaw),
+            ));
           }
         }
       }

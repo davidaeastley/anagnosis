@@ -1,3 +1,4 @@
+import 'package:biblical_languages/data/demo_sources.dart';
 import 'package:biblical_languages/data/sources.dart';
 import 'package:biblical_languages/ui/settings_screen.dart';
 import 'package:flutter/material.dart';
@@ -10,6 +11,7 @@ void main() {
       home: SettingsScreen(
         settings: const AppSettings(),
         onChanged: (s) => changed = s,
+        progress: DemoProgressStore(),
       ),
     ));
 
@@ -25,6 +27,7 @@ void main() {
       home: SettingsScreen(
         settings: const AppSettings(dailyGoal: 20),
         onChanged: (s) => changed = s,
+        progress: DemoProgressStore(),
       ),
     ));
 
@@ -41,6 +44,7 @@ void main() {
       home: SettingsScreen(
         settings: const AppSettings(),
         onChanged: (s) => changed = s,
+        progress: DemoProgressStore(),
       ),
     ));
 
@@ -53,7 +57,7 @@ void main() {
 
   testWidgets('shows keyboard install instructions', (WidgetTester tester) async {
     await tester.pumpWidget(MaterialApp(
-      home: SettingsScreen(settings: const AppSettings(), onChanged: (_) {}),
+      home: SettingsScreen(settings: const AppSettings(), onChanged: (_) {}, progress: DemoProgressStore()),
     ));
 
     await tester.scrollUntilVisible(find.textContaining('Hebrew (Gboard)'), 300);

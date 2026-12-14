@@ -32,7 +32,7 @@ class _BankScreenState extends State<BankScreen> with SingleTickerProviderStateM
   void initState() {
     super.initState();
     _isHebrew = widget.language == 'hebrew';
-    _tabController = TabController(length: 3, vsync: this);
+    _tabController = TabController(length: 4, vsync: this);
   }
 
   @override
@@ -52,6 +52,7 @@ class _BankScreenState extends State<BankScreen> with SingleTickerProviderStateM
             Tab(text: 'New words'),
             Tab(text: 'Known words'),
             Tab(text: 'Frequency list'),
+            Tab(text: 'Dictionary'),
           ],
         ),
       ),
@@ -61,6 +62,7 @@ class _BankScreenState extends State<BankScreen> with SingleTickerProviderStateM
           _NewWordsList(language: widget.language, interlinear: widget.interlinear, progress: widget.progress, isHebrew: _isHebrew),
           _KnownWordsList(language: widget.language, interlinear: widget.interlinear, progress: widget.progress, isHebrew: _isHebrew),
           _FrequencyList(language: widget.language, interlinear: widget.interlinear, isHebrew: _isHebrew),
+          _DictionarySearch(language: widget.language, interlinear: widget.interlinear, isHebrew: _isHebrew),
         ],
       ),
     );
@@ -174,11 +176,28 @@ class _FrequencyListState extends State<_FrequencyList> {
   final List<VocabWord> _words = [];
   bool _loading = true;
   bool _hasMore = true;
+  int? _totalWordCount;
+  double? _fullCoverage;
 
   @override
   void initState() {
     super.initState();
+    _loadStats();
     _loadMore();
+  }
+
+  /// Total vocabulary size and the coverage the *entire* list reaches — the
+  /// "this many words, covering this much of the text" milestone banner
+  /// GrecPat/LatPat's vocab tabs show (their "9000 mots" / "14293 mots"
+  /// tiers), grounded in this app's own frequency data rather than a
+  /// separately curated tier list.
+  Future<void> _loadStats() async {
+    final total = await widget.interlinear.totalWordCount(widget.language);
+    final coverage = await widget.interlinear.cumulativeCoverage(widget.language, total);
+    if (mounted) setState(() {
+      _totalWordCount = total;
+      _fullCoverage = coverage;
+    });
   }
 
   Future<void> _loadMore() async {
@@ -194,10 +213,24 @@ class _FrequencyListState extends State<_FrequencyList> {
 
   @override
   Widget build(BuildContext context) {
+    final total = _totalWordCount;
+    final coverage = _fullCoverage;
     return ListView.builder(
-      itemCount: _words.length + 1,
+      itemCount: _words.length + 2,
       itemBuilder: (context, index) {
-        if (index == _words.length) {
+        if (index == 0) {
+          return Padding(
+            padding: const EdgeInsets.fromLTRB(16, 12, 16, 4),
+            child: Text(
+              total == null
+                  ? 'Loading vocabulary size…'
+                  : '$total words total · covers ${coverage?.toStringAsFixed(1) ?? '?'}% of the corpus\'s word occurrences',
+              style: TextStyle(color: Theme.of(context).colorScheme.outline),
+            ),
+          );
+        }
+        final wordIndex = index - 1;
+        if (wordIndex == _words.length) {
           if (!_hasMore) return const SizedBox.shrink();
           return Padding(
             padding: const EdgeInsets.all(16),
@@ -208,8 +241,88 @@ class _FrequencyListState extends State<_FrequencyList> {
             ),
           );
         }
-        return _WordTile(word: _words[index], isHebrew: widget.isHebrew);
+        return _WordTile(word: _words[wordIndex], isHebrew: widget.isHebrew);
       },
+    );
+  }
+}
+
+/// A standalone dictionary lookup, independent of SRS/introduced state —
+/// search any word in [language]'s vocabulary by lemma, transliteration, or
+/// English gloss (so it doubles as a reverse English -> target-language
+/// search), the way GrecPat/LatPat's "Dictionnaire" tab does.
+class _DictionarySearch extends StatefulWidget {
+  final String language;
+  final VocabSource interlinear;
+  final bool isHebrew;
+
+  const _DictionarySearch({required this.language, required this.interlinear, required this.isHebrew});
+
+  @override
+  State<_DictionarySearch> createState() => _DictionarySearchState();
+}
+
+class _DictionarySearchState extends State<_DictionarySearch> {
+  final _controller = TextEditingController();
+  List<VocabWord>? _results;
+  bool _searching = false;
+
+  @override
+  void dispose() {
+    _controller.dispose();
+    super.dispose();
+  }
+
+  Future<void> _search(String query) async {
+    if (query.trim().isEmpty) {
+      setState(() => _results = null);
+      return;
+    }
+    setState(() => _searching = true);
+    final results = await widget.interlinear.searchWords(widget.language, query);
+    if (mounted) setState(() {
+      _results = results;
+      _searching = false;
+    });
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final results = _results;
+    return Column(
+      children: [
+        Padding(
+          padding: const EdgeInsets.all(16),
+          child: TextField(
+            controller: _controller,
+            onChanged: _search,
+            decoration: const InputDecoration(
+              prefixIcon: Icon(Icons.search),
+              border: OutlineInputBorder(),
+              hintText: 'Search by word or English meaning…',
+            ),
+          ),
+        ),
+        Expanded(
+          child: _searching
+              ? const Center(child: CircularProgressIndicator())
+              : results == null
+                  ? const Center(
+                      child: Padding(
+                        padding: EdgeInsets.all(24),
+                        child: Text(
+                          'Type a word in this language, or an English meaning, to look it up — '
+                          'not limited to words you\'ve already introduced.',
+                          textAlign: TextAlign.center,
+                          style: TextStyle(color: Colors.grey),
+                        ),
+                      ),
+                    )
+                  : results.isEmpty
+                      ? const Center(child: Text('No matches.'))
+                      : _WordListView(words: results, isHebrew: widget.isHebrew),
+        ),
+      ],
     );
   }
 }

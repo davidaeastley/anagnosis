@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart' show Clipboard, ClipboardData;
 
 import '../data/sources.dart';
 import 'theme.dart';
@@ -10,8 +11,9 @@ import 'theme.dart';
 class SettingsScreen extends StatefulWidget {
   final AppSettings settings;
   final void Function(AppSettings) onChanged;
+  final ProgressStore progress;
 
-  const SettingsScreen({super.key, required this.settings, required this.onChanged});
+  const SettingsScreen({super.key, required this.settings, required this.onChanged, required this.progress});
 
   @override
   State<SettingsScreen> createState() => _SettingsScreenState();
@@ -101,8 +103,154 @@ class _SettingsScreenState extends State<SettingsScreen> {
             padding: EdgeInsets.symmetric(horizontal: 16, vertical: 8),
             child: _KeyboardInstructions(),
           ),
+          const Divider(),
+          _SectionHeader('Backup'),
+          Padding(
+            padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 8),
+            child: _BackupSection(progress: widget.progress),
+          ),
         ],
       ),
+    );
+  }
+}
+
+/// Export/import of everything [ProgressStore] tracks (vocab/concept SRS
+/// state, review history, settings, lesson progress), as a pasteable JSON
+/// blob — the same "no account, just a code/blob you keep yourself" pattern
+/// LatPat's "Exporter ma progression" uses, adapted to a full overwrite-based
+/// restore rather than a file pick (this app has no file-picker dependency).
+class _BackupSection extends StatefulWidget {
+  final ProgressStore progress;
+  const _BackupSection({required this.progress});
+
+  @override
+  State<_BackupSection> createState() => _BackupSectionState();
+}
+
+class _BackupSectionState extends State<_BackupSection> {
+  bool _busy = false;
+
+  Future<void> _export() async {
+    setState(() => _busy = true);
+    try {
+      final json = await widget.progress.exportProgressBackup();
+      await Clipboard.setData(ClipboardData(text: json));
+      if (mounted) {
+        ScaffoldMessenger.of(context).showSnackBar(
+          const SnackBar(content: Text('Backup copied to clipboard — paste it somewhere safe.')),
+        );
+      }
+    } catch (e) {
+      if (mounted) {
+        ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text('Export failed: $e')));
+      }
+    } finally {
+      if (mounted) setState(() => _busy = false);
+    }
+  }
+
+  Future<void> _import() async {
+    final pasted = await showDialog<String>(
+      context: context,
+      builder: (context) => _PasteBackupDialog(),
+    );
+    if (pasted == null || pasted.trim().isEmpty || !mounted) return;
+
+    final confirmed = await showDialog<bool>(
+      context: context,
+      builder: (context) => AlertDialog(
+        title: const Text('Replace current progress?'),
+        content: const Text(
+          'This overwrites every word/concept you\'ve reviewed, your review history, and your '
+          'lesson progress with what\'s in the pasted backup. This can\'t be undone.',
+        ),
+        actions: [
+          TextButton(onPressed: () => Navigator.of(context).pop(false), child: const Text('Cancel')),
+          FilledButton(onPressed: () => Navigator.of(context).pop(true), child: const Text('Replace')),
+        ],
+      ),
+    );
+    if (confirmed != true) return;
+
+    setState(() => _busy = true);
+    try {
+      await widget.progress.importProgressBackup(pasted);
+      if (mounted) {
+        ScaffoldMessenger.of(context).showSnackBar(
+          const SnackBar(content: Text('Backup restored. Restart the app to see it everywhere.')),
+        );
+      }
+    } catch (e) {
+      if (mounted) {
+        ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text('Import failed: $e')));
+      }
+    } finally {
+      if (mounted) setState(() => _busy = false);
+    }
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        const Text(
+          'Back up your review history, lesson progress, and settings as a block of text you keep '
+          'yourself — no account needed. Restoring replaces everything currently on this device.',
+          style: TextStyle(color: Colors.grey),
+        ),
+        const SizedBox(height: 12),
+        Row(
+          children: [
+            OutlinedButton.icon(
+              onPressed: _busy ? null : _export,
+              icon: const Icon(Icons.copy_outlined),
+              label: const Text('Export backup'),
+            ),
+            const SizedBox(width: 12),
+            OutlinedButton.icon(
+              onPressed: _busy ? null : _import,
+              icon: const Icon(Icons.paste_outlined),
+              label: const Text('Import backup'),
+            ),
+          ],
+        ),
+      ],
+    );
+  }
+}
+
+class _PasteBackupDialog extends StatefulWidget {
+  @override
+  State<_PasteBackupDialog> createState() => _PasteBackupDialogState();
+}
+
+class _PasteBackupDialogState extends State<_PasteBackupDialog> {
+  final _controller = TextEditingController();
+
+  @override
+  void dispose() {
+    _controller.dispose();
+    super.dispose();
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    return AlertDialog(
+      title: const Text('Paste backup'),
+      content: TextField(
+        controller: _controller,
+        maxLines: 6,
+        decoration: const InputDecoration(border: OutlineInputBorder(), hintText: 'Paste the exported text here…'),
+      ),
+      actions: [
+        TextButton(onPressed: () => Navigator.of(context).pop(), child: const Text('Cancel')),
+        FilledButton(
+          onPressed: () => Navigator.of(context).pop(_controller.text),
+          child: const Text('Continue'),
+        ),
+      ],
     );
   }
 }

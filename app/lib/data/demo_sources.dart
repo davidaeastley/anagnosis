@@ -83,6 +83,19 @@ class DemoVocabSource implements VocabSource, ParsingSource, ReadingSource {
   }
 
   @override
+  Future<List<VocabWord>> searchWords(String language, String query, {int limit = 50}) async {
+    final q = query.trim().toLowerCase();
+    if (q.isEmpty) return [];
+    return _listFor(language)
+        .where((w) =>
+            (w.lemma?.toLowerCase().contains(q) ?? false) ||
+            (w.transliteration?.toLowerCase().contains(q) ?? false) ||
+            (w.gloss?.toLowerCase().contains(q) ?? false))
+        .take(limit)
+        .toList();
+  }
+
+  @override
   Future<double> cumulativeCoverage(String language, int introducedCount) async {
     if (introducedCount <= 0) return 0;
     final list = _listFor(language);
@@ -93,13 +106,13 @@ class DemoVocabSource implements VocabSource, ParsingSource, ReadingSource {
   // Real, verified parsing-drill examples (see test/morph_parser_test.dart)
   // — hardcoded for the demo since sqflite can't query the real corpus here.
   static final _hebrewParsing = [
-    ParsingCandidate(surface: 'בָּרָא', reference: 'Genesis 1:1', parsedForm: parseHebrewVerb('HVqp3ms')!),
-    ParsingCandidate(surface: 'וַ/יֹּאמֶר', reference: 'Genesis 1:3', parsedForm: parseHebrewVerb('Vqw3ms')!),
-    ParsingCandidate(surface: 'פְּרוּ', reference: 'Genesis 1:22', parsedForm: parseHebrewVerb('HVqv2mp')!),
+    ParsingCandidate(surface: 'בָּרָא', reference: 'Genesis 1:1', parsedForm: parseHebrewVerb('HVqp3ms')!, strong: 1254),
+    ParsingCandidate(surface: 'וַ/יֹּאמֶר', reference: 'Genesis 1:3', parsedForm: parseHebrewVerb('Vqw3ms')!, strong: 559),
+    ParsingCandidate(surface: 'פְּרוּ', reference: 'Genesis 1:22', parsedForm: parseHebrewVerb('HVqv2mp')!, strong: 6509),
   ];
   static final _greekParsing = [
-    ParsingCandidate(surface: 'ἐγέννησεν', reference: 'Matthew 1:2', parsedForm: parseGreekMorph('V-|3AAI-S--')!),
-    ParsingCandidate(surface: 'ἐξετάσατε', reference: 'Matthew 2:8', parsedForm: parseGreekMorph('V-|2AAD-P--')!),
+    ParsingCandidate(surface: 'ἐγέννησεν', reference: 'Matthew 1:2', parsedForm: parseGreekMorph('V-|3AAI-S--')!, strong: 1080),
+    ParsingCandidate(surface: 'ἐξετάσατε', reference: 'Matthew 2:8', parsedForm: parseGreekMorph('V-|2AAD-P--')!, strong: 1833),
   ];
   // Real tagged examples pulled from latin.db (see test/latin_morph_parser_test.dart).
   static final _latinParsing = [
@@ -110,6 +123,7 @@ class DemoVocabSource implements VocabSource, ParsingSource, ReadingSource {
       parsedForm: parseLatinMorph(
         'VERB|Aspect=Perf|Mood=Ind|Number=Sing|Person=3|Tense=Past|VerbForm=Fin|Voice=Act',
       )!,
+      strong: 10,
     ),
   ];
 
@@ -420,4 +434,16 @@ class DemoProgressStore implements ProgressStore {
         .map((e) => e.at)
         .toList();
   }
+
+  // The web demo's progress lives only in page memory anyway (there's no
+  // real device storage behind it to back up) — these exist only so
+  // DemoProgressStore satisfies ProgressStore, never actually reachable from
+  // the demo's own UI.
+  @override
+  Future<String> exportProgressBackup() async =>
+      throw UnsupportedError('Backup export is not available in the web demo.');
+
+  @override
+  Future<void> importProgressBackup(String json) async =>
+      throw UnsupportedError('Backup import is not available in the web demo.');
 }

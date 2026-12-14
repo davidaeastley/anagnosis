@@ -732,4 +732,42 @@ class ProgressRepository implements ProgressStore, SettingsStore, TextbookStore 
     );
     return rows.map((r) => DateTime.parse(r['completed_at'] as String)).toList();
   }
+
+  /// Tables covered by [exportProgressBackup]/[importProgressBackup] —
+  /// everything this app tracks locally except `textbooks` (see
+  /// [exportProgressBackup]'s doc comment for why that one's excluded).
+  static const List<String> _backupTables = [
+    'card_state',
+    'review_log',
+    'parsing_log',
+    'settings',
+    'concept_state',
+    'lesson_progress',
+    'lesson_completion_log',
+  ];
+
+  @override
+  Future<String> exportProgressBackup() async {
+    final tables = <String, List<Map<String, Object?>>>{};
+    for (final table in _backupTables) {
+      tables[table] = await db.query(table);
+    }
+    return jsonEncode({'version': kProgressDbVersion, 'tables': tables});
+  }
+
+  @override
+  Future<void> importProgressBackup(String json) async {
+    final decoded = jsonDecode(json) as Map<String, Object?>;
+    final tables = decoded['tables'] as Map<String, Object?>? ?? {};
+    await db.transaction((txn) async {
+      for (final table in _backupTables) {
+        final rows = tables[table] as List<dynamic>?;
+        if (rows == null) continue;
+        await txn.delete(table);
+        for (final row in rows) {
+          await txn.insert(table, Map<String, Object?>.from(row as Map));
+        }
+      }
+    });
+  }
 }

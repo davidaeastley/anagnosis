@@ -73,6 +73,27 @@ void main() {
       expect(word!.lemma, 'θεός');
     });
 
+    test('searchWords matches a lemma substring', () async {
+      final results = await repo.searchWords('greek', 'θεός');
+      expect(results, isNotEmpty);
+      expect(results.first.lemma, 'θεός');
+    });
+
+    test('searchWords matches an English gloss substring (reverse lookup)', () async {
+      final results = await repo.searchWords('latin', 'master');
+      expect(results, isNotEmpty);
+      expect(results.any((w) => w.lemma == 'dominus'), isTrue);
+    });
+
+    test('searchWords is scoped to the requested language', () async {
+      final results = await repo.searchWords('hebrew', 'θεός');
+      expect(results, isEmpty);
+    });
+
+    test('searchWords returns nothing for a blank query', () async {
+      expect(await repo.searchWords('greek', '   '), isEmpty);
+    });
+
     test('cumulativeCoverage(0) is 0 and grows monotonically with rank', () async {
       expect(await repo.cumulativeCoverage('greek', 0), 0);
       final at10 = await repo.cumulativeCoverage('greek', 10);
@@ -511,6 +532,55 @@ void main() {
 
       await repo.saveStudyPlan('hebrew', null);
       expect(await repo.loadStudyPlan('hebrew'), isNull);
+    });
+
+    test('exportProgressBackup / importProgressBackup round-trips everything it covers', () async {
+      final now = DateTime(2026, 1, 1);
+      await repo.gradeWord('greek', 2316, Rating.good, now: now);
+      await repo.gradeConcept('hebrew', 'Stem:Piel', Rating.good, now: now);
+      await repo.logParsingAnswer('latin', true, now: now);
+      await repo.completeLesson('hebrew', 0);
+      await repo.saveStudyPlan('hebrew', const StudyPlan.volume(lessonsPerWeek: 5));
+      await repo.saveSettings(const AppSettings(dailyGoal: 42));
+
+      final backup = await repo.exportProgressBackup();
+
+      // A fresh, empty database restored from the backup should see
+      // everything the original did. singleInstance: false, since sqflite
+      // otherwise caches connections by path — and inMemoryDatabasePath is
+      // the same literal path as the outer group's own `db`, which would
+      // alias the two and make closing one close both.
+      final freshDb = await databaseFactory.openDatabase(
+        inMemoryDatabasePath,
+        options: OpenDatabaseOptions(singleInstance: false),
+      );
+      await createProgressSchema(freshDb);
+      final restored = ProgressRepository(freshDb);
+      await restored.importProgressBackup(backup);
+
+      expect(await restored.wordsIntroducedCount('greek'), 1);
+      expect(await restored.conceptsIntroducedCount('hebrew'), 1);
+      expect((await restored.loadSettings()).dailyGoal, 42);
+      expect(await restored.lessonsCompletedCount('hebrew'), 1);
+      final plan = await restored.loadStudyPlan('hebrew');
+      expect(plan?.lessonsPerWeek, 5);
+
+      await freshDb.close();
+    });
+
+    test('importProgressBackup replaces existing data rather than merging it', () async {
+      await repo.gradeWord('greek', 2316, Rating.good);
+
+      final emptyDb = await databaseFactory.openDatabase(
+        inMemoryDatabasePath,
+        options: OpenDatabaseOptions(singleInstance: false),
+      );
+      await createProgressSchema(emptyDb);
+      final emptyBackup = await ProgressRepository(emptyDb).exportProgressBackup();
+      await emptyDb.close();
+
+      await repo.importProgressBackup(emptyBackup);
+      expect(await repo.wordsIntroducedCount('greek'), 0);
     });
   });
 

@@ -6,7 +6,7 @@ import 'package:flutter_test/flutter_test.dart';
 void main() {
   testWidgets('ParsingScreen shows a word, a question, and options; grades on tap', (tester) async {
     await tester.pumpWidget(MaterialApp(
-      home: ParsingScreen(language: 'hebrew', parsing: DemoVocabSource(), progress: DemoProgressStore()),
+      home: ParsingScreen(language: 'hebrew', parsing: DemoVocabSource(), vocab: DemoVocabSource(), progress: DemoProgressStore()),
     ));
     await tester.pumpAndSettle();
 
@@ -24,7 +24,7 @@ void main() {
 
   testWidgets('tapping Next advances through all categories then loads a new word', (tester) async {
     await tester.pumpWidget(MaterialApp(
-      home: ParsingScreen(language: 'hebrew', parsing: DemoVocabSource(), progress: DemoProgressStore()),
+      home: ParsingScreen(language: 'hebrew', parsing: DemoVocabSource(), vocab: DemoVocabSource(), progress: DemoProgressStore()),
     ));
     await tester.pumpAndSettle();
 
@@ -42,7 +42,7 @@ void main() {
 
   testWidgets('opening the filter sheet shows Stem checkboxes for Hebrew', (tester) async {
     await tester.pumpWidget(MaterialApp(
-      home: ParsingScreen(language: 'hebrew', parsing: DemoVocabSource(), progress: DemoProgressStore()),
+      home: ParsingScreen(language: 'hebrew', parsing: DemoVocabSource(), vocab: DemoVocabSource(), progress: DemoProgressStore()),
     ));
     await tester.pumpAndSettle();
 
@@ -56,7 +56,7 @@ void main() {
 
   testWidgets('applying a Stem filter restricts drills to that stem and shows the filled icon', (tester) async {
     await tester.pumpWidget(MaterialApp(
-      home: ParsingScreen(language: 'hebrew', parsing: DemoVocabSource(), progress: DemoProgressStore()),
+      home: ParsingScreen(language: 'hebrew', parsing: DemoVocabSource(), vocab: DemoVocabSource(), progress: DemoProgressStore()),
     ));
     await tester.pumpAndSettle();
 
@@ -71,4 +71,25 @@ void main() {
     expect(find.byIcon(Icons.filter_list_alt), findsOneWidget);
     expect(find.textContaining("Couldn't find"), findsNothing);
   });
+
+  testWidgets('switching to Produce mode asks which form matches and grades on tap', (tester) async {
+    await tester.pumpWidget(MaterialApp(
+      home: ParsingScreen(language: 'hebrew', parsing: DemoVocabSource(), vocab: DemoVocabSource(), progress: DemoProgressStore()),
+    ));
+    await tester.pumpAndSettle();
+
+    await tester.tap(find.text('Produce'));
+    await tester.pumpAndSettle();
+
+    expect(find.text('Which form matches?'), findsOneWidget);
+    // The target's surface form stays hidden until answered — only the
+    // gloss/morphology description and the option list should be showing.
+    expect(find.textContaining('What is the'), findsNothing);
+
+    await tester.tap(find.byType(ListTile).first);
+    await tester.pumpAndSettle();
+
+    expect(find.text('Next word'), findsOneWidget);
+  });
 }
+

@@ -517,11 +517,19 @@ class ReadingMilestone {
   final String reference; // e.g. "Genesis 1"
   final int afterVocabRank; // place this checkpoint once vocab reaches this rank
   final String sourceRef;
+
+  /// A short, hand-written (never textbook-copied) note on what's worth
+  /// noticing in this specific passage — the same spirit as
+  /// [conceptCategoryBlurb], applied to a reading checkpoint instead of a
+  /// grammar category, so the passage reads as more than a bare reference.
+  final String? note;
+
   const ReadingMilestone({
     required this.language,
     required this.reference,
     required this.afterVocabRank,
     required this.sourceRef,
+    this.note,
   });
 }
 
@@ -530,25 +538,78 @@ class ReadingMilestone {
 // — kept here as plain canonical refs rather than a book-level/descriptive
 // label, so the lookup is a simple, unambiguous display-name + chapter match.
 const List<ReadingMilestone> kHebrewReadingMilestones = [
-  ReadingMilestone(language: 'hebrew', reference: 'Genesis 1', afterVocabRank: 1000, sourceRef: "Pratico's Graded Reader"),
-  ReadingMilestone(language: 'hebrew', reference: 'Genesis 2', afterVocabRank: 1300, sourceRef: "Pratico's Graded Reader"),
-  ReadingMilestone(language: 'hebrew', reference: 'Genesis 26', afterVocabRank: 1600, sourceRef: "Pratico's Graded Reader"),
-  ReadingMilestone(language: 'hebrew', reference: 'Ruth 1', afterVocabRank: 1903, sourceRef: "Pratico's Graded Reader"),
-  ReadingMilestone(language: 'hebrew', reference: '1 Samuel 1', afterVocabRank: 3000, sourceRef: "Pratico's Graded Reader"),
+  ReadingMilestone(
+    language: 'hebrew', reference: 'Genesis 1', afterVocabRank: 1000, sourceRef: "Pratico's Graded Reader",
+    note: 'Watch the chain of vav-consecutive imperfects carrying the narrative forward — '
+        'almost every main verb in this chapter uses it.',
+  ),
+  ReadingMilestone(
+    language: 'hebrew', reference: 'Genesis 2', afterVocabRank: 1300, sourceRef: "Pratico's Graded Reader",
+    note: 'A second, more detailed creation account, with its own vocabulary for the garden and '
+        'the man/woman relationship — notice where it overlaps with chapter 1 and where it doesn\'t.',
+  ),
+  ReadingMilestone(
+    language: 'hebrew', reference: 'Genesis 26', afterVocabRank: 1600, sourceRef: "Pratico's Graded Reader",
+    note: 'Isaac repeats Abraham\'s "she is my sister" episode — good practice recognizing a Qal '
+        'narrative with mostly familiar vocabulary at this vocab level.',
+  ),
+  ReadingMilestone(
+    language: 'hebrew', reference: 'Ruth 1', afterVocabRank: 1903, sourceRef: "Pratico's Graded Reader",
+    note: 'Ruth\'s prose is simpler than Genesis\'s — a good first whole-book target, and the first '
+        'passage here with a named female narrator-adjacent voice (Naomi\'s speeches).',
+  ),
+  ReadingMilestone(
+    language: 'hebrew', reference: '1 Samuel 1', afterVocabRank: 3000, sourceRef: "Pratico's Graded Reader",
+    note: 'Hannah\'s prayer shifts briefly into poetic parallelism within an otherwise narrative '
+        'chapter — listen for the rhythm change.',
+  ),
 ];
 
 const List<ReadingMilestone> kGreekReadingMilestones = [
-  ReadingMilestone(language: 'greek', reference: 'John 1', afterVocabRank: 500, sourceRef: 'Mounce reading practice'),
-  ReadingMilestone(language: 'greek', reference: 'Mark 1', afterVocabRank: 1000, sourceRef: 'standard first-year reading target'),
-  ReadingMilestone(language: 'greek', reference: 'Philippians 1', afterVocabRank: 2000, sourceRef: 'standard second-year reading target'),
-  ReadingMilestone(language: 'greek', reference: 'Matthew 1', afterVocabRank: 2000, sourceRef: "parallel-Gospel comparison alongside Aland's Synopsis / Decker's Koine Greek Reader"),
+  ReadingMilestone(
+    language: 'greek', reference: 'John 1', afterVocabRank: 500, sourceRef: 'Mounce reading practice',
+    note: 'The prologue (vv. 1-18) is dense and worth slowing down on; the Baptist narrative after '
+        'it is much more straightforward koine prose.',
+  ),
+  ReadingMilestone(
+    language: 'greek', reference: 'Mark 1', afterVocabRank: 1000, sourceRef: 'standard first-year reading target',
+    note: 'Mark\'s Greek is the simplest of the Gospels\' — short clauses, frequent "immediately" '
+        '(εὐθύς), and present-tense narration for vividness.',
+  ),
+  ReadingMilestone(
+    language: 'greek', reference: 'Philippians 1', afterVocabRank: 2000, sourceRef: 'standard second-year reading target',
+    note: 'Epistolary Greek reads differently from narrative — longer, more subordinated sentences. '
+        'Paul\'s opening thanksgiving (vv. 3-11) is one long period in the original.',
+  ),
+  ReadingMilestone(
+    language: 'greek', reference: 'Matthew 1', afterVocabRank: 2000, sourceRef: "parallel-Gospel comparison alongside Aland's Synopsis / Decker's Koine Greek Reader",
+    note: 'The genealogy\'s relentless ἐγέννησεν ("begat") pattern is a free aorist-indicative drill '
+        'before the birth narrative shifts back to ordinary storytelling prose.',
+  ),
 ];
 
 const List<ReadingMilestone> kLatinReadingMilestones = [
-  ReadingMilestone(language: 'latin', reference: 'Luke 1', afterVocabRank: 750, sourceRef: "Scanlon's Vulgate-Gospel reading lessons"),
-  ReadingMilestone(language: 'latin', reference: 'Mark 1', afterVocabRank: 1500, sourceRef: "Collins' Unit exercises (liturgical excerpts)"),
-  ReadingMilestone(language: 'latin', reference: 'Luke 2', afterVocabRank: 3000, sourceRef: "Collins' Further Readings (Benedictus, Nativity)"),
-  ReadingMilestone(language: 'latin', reference: 'Psalms 22', afterVocabRank: 3000, sourceRef: "Gallup's reader, final selections (the Shepherd Psalm — Vulgate numbering, confirmed against the live corpus: Psalm 22 opens \"Dominus regit me\")"),
+  ReadingMilestone(
+    language: 'latin', reference: 'Luke 1', afterVocabRank: 750, sourceRef: "Scanlon's Vulgate-Gospel reading lessons",
+    note: 'The angel\'s annunciation speeches are formal and formulaic — good for spotting subjunctive '
+        'and imperative forms in a predictable context.',
+  ),
+  ReadingMilestone(
+    language: 'latin', reference: 'Mark 1', afterVocabRank: 1500, sourceRef: "Collins' Unit exercises (liturgical excerpts)",
+    note: 'Jerome\'s Vulgate stays close to the Greek word order here, which can read as unusually '
+        'blunt Latin syntax compared to Classical prose — a useful contrast to notice.',
+  ),
+  ReadingMilestone(
+    language: 'latin', reference: 'Luke 2', afterVocabRank: 3000, sourceRef: "Collins' Further Readings (Benedictus, Nativity)",
+    note: 'The Benedictus (vv. 68-79) is liturgical Latin still recited today — if anything here '
+        'sounds familiar, that\'s likely why.',
+  ),
+  ReadingMilestone(
+    language: 'latin', reference: 'Psalms 22', afterVocabRank: 3000,
+    sourceRef: "Gallup's reader, final selections (the Shepherd Psalm — Vulgate numbering, confirmed against the live corpus: Psalm 22 opens \"Dominus regit me\")",
+    note: 'Hebrew poetic parallelism survives translation into Latin reasonably well here — each verse '
+        'tends to restate its own idea a second way, not add a new one.',
+  ),
 ];
 
 List<ReadingMilestone> readingMilestonesForLanguage(String language) => switch (language) {

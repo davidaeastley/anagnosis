@@ -26,6 +26,25 @@ void main() {
     expect(find.byType(Card), findsWidgets);
     expect(find.text('Finish lesson'), findsOneWidget);
 
+    // Finish is disabled until the end-of-lesson quiz checks are answered.
+    var finishButton = tester.widget<FilledButton>(find.widgetWithText(FilledButton, 'Finish lesson'));
+    expect(finishButton.onPressed, isNull);
+
+    while (find.textContaining('Quick check').evaluate().isNotEmpty) {
+      // The quiz's own option tiles are the last ListTiles in the tree —
+      // the word list above it uses plain (non-tappable) ListTiles too.
+      await tester.tap(find.byType(ListTile).last);
+      await tester.pumpAndSettle();
+      final nextOrDone = find.widgetWithText(TextButton, 'Next check').evaluate().isNotEmpty
+          ? find.widgetWithText(TextButton, 'Next check')
+          : find.widgetWithText(TextButton, 'Done');
+      await tester.tap(nextOrDone);
+      await tester.pumpAndSettle();
+    }
+
+    finishButton = tester.widget<FilledButton>(find.widgetWithText(FilledButton, 'Finish lesson'));
+    expect(finishButton.onPressed, isNotNull);
+
     await tester.tap(find.text('Finish lesson'));
     await tester.pumpAndSettle();
 

@@ -104,7 +104,18 @@ class _VocabLessonBodyState extends State<_VocabLessonBody> {
   List<VocabWord>? _words;
   bool _finishing = false;
 
+  // A short end-of-lesson check (lemma -> gloss, multiple choice) over a
+  // few of the words just shown — reinforces immediate recall before a word
+  // enters the Review queue, rather than being the only thing standing
+  // between "look these over" and "finish lesson". Doesn't feed SRS grading
+  // itself (gradeWord below always introduces every word at Rating.good);
+  // real retention tracking is Review's job, this is just a quick check.
+  List<VocabWord>? _quizWords;
+  int _quizIndex = 0;
+  String? _quizSelected;
+
   bool get _isHebrew => widget.language == 'hebrew';
+  bool get _quizDone => _quizWords == null || _quizIndex >= _quizWords!.length;
 
   @override
   void initState() {
@@ -118,7 +129,23 @@ class _VocabLessonBodyState extends State<_VocabLessonBody> {
       offset: widget.spec.vocabOffset!,
       limit: widget.spec.vocabCount!,
     );
-    if (mounted) setState(() => _words = words);
+    if (!mounted) return;
+    setState(() {
+      _words = words;
+      _quizWords = (List<VocabWord>.of(words)..shuffle()).take(min(3, words.length)).toList();
+    });
+  }
+
+  void _answerQuiz(VocabWord word, String choice) {
+    if (_quizSelected != null) return;
+    setState(() => _quizSelected = choice);
+  }
+
+  void _nextQuiz() {
+    setState(() {
+      _quizIndex++;
+      _quizSelected = null;
+    });
   }
 
   Future<void> _finish() async {
@@ -138,12 +165,14 @@ class _VocabLessonBodyState extends State<_VocabLessonBody> {
 
     return Column(
       children: [
-        const Padding(
-          padding: EdgeInsets.fromLTRB(24, 16, 24, 0),
+        Padding(
+          padding: const EdgeInsets.fromLTRB(24, 16, 24, 0),
           child: Text(
-            'Look these over, then finish the lesson — they\'ll start showing up in '
-            'Review for spaced-repetition practice right away.',
-            style: TextStyle(color: Colors.grey),
+            _quizDone
+                ? 'Look these over, then finish the lesson — they\'ll start showing up in '
+                    'Review for spaced-repetition practice right away.'
+                : 'Look these over, then answer a couple of quick checks before finishing.',
+            style: const TextStyle(color: Colors.grey),
           ),
         ),
         Expanded(
@@ -165,11 +194,12 @@ class _VocabLessonBodyState extends State<_VocabLessonBody> {
             },
           ),
         ),
+        if (!_quizDone) _buildQuiz(words),
         SafeArea(
           child: Padding(
             padding: const EdgeInsets.all(16),
             child: FilledButton(
-              onPressed: _finishing ? null : _finish,
+              onPressed: (!_quizDone || _finishing) ? null : _finish,
               child: const Padding(
                 padding: EdgeInsets.symmetric(vertical: 12),
                 child: Text('Finish lesson'),
@@ -178,6 +208,73 @@ class _VocabLessonBodyState extends State<_VocabLessonBody> {
           ),
         ),
       ],
+    );
+  }
+
+  Widget _buildQuiz(List<VocabWord> allWords) {
+    final quizWord = _quizWords![_quizIndex];
+    final distractorPool = allWords.where((w) => w.strong != quizWord.strong).toList()..shuffle();
+    final options = <String>{
+      quizWord.gloss ?? '',
+      for (final w in distractorPool.take(3)) w.gloss ?? '',
+    }.toList()
+      ..shuffle(Random(Object.hash(quizWord.strong, _quizIndex)));
+
+    return Padding(
+      padding: const EdgeInsets.fromLTRB(16, 0, 16, 8),
+      child: Card(
+        color: Theme.of(context).colorScheme.surfaceContainerHighest,
+        child: Padding(
+          padding: const EdgeInsets.all(16),
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Text('Quick check ${_quizIndex + 1} of ${_quizWords!.length}',
+                  style: Theme.of(context).textTheme.labelLarge),
+              const SizedBox(height: 4),
+              Row(
+                children: [
+                  Expanded(
+                    child: Directionality(
+                      textDirection: _isHebrew ? TextDirection.rtl : TextDirection.ltr,
+                      child: Text(quizWord.lemma ?? '?',
+                          style: const TextStyle(fontSize: 24, fontWeight: FontWeight.bold)),
+                    ),
+                  ),
+                ],
+              ),
+              const SizedBox(height: 8),
+              const Text('What does this word mean?'),
+              const SizedBox(height: 8),
+              for (final option in options)
+                Card(
+                  color: _quizSelected == null
+                      ? null
+                      : option == (quizWord.gloss ?? '')
+                          ? Colors.green.shade100
+                          : option == _quizSelected
+                              ? Colors.red.shade100
+                              : null,
+                  child: ListTile(
+                    dense: true,
+                    title: Text(option),
+                    onTap: () => _answerQuiz(quizWord, option),
+                  ),
+                ),
+              if (_quizSelected != null) ...[
+                const SizedBox(height: 4),
+                Align(
+                  alignment: Alignment.centerRight,
+                  child: TextButton(
+                    onPressed: _nextQuiz,
+                    child: Text(_quizIndex < _quizWords!.length - 1 ? 'Next check' : 'Done'),
+                  ),
+                ),
+              ],
+            ],
+          ),
+        ),
+      ),
     );
   }
 }
@@ -453,6 +550,16 @@ class _ReadingLessonBodyState extends State<_ReadingLessonBody> {
   String? _bookName;
   bool _loading = true;
 
+  /// The hand-authored milestone data for this checkpoint (source + note),
+  /// matched by reference string against the catalog in grammar_concepts.dart
+  /// — the same canonical ref [LessonSpec.readingReference] already carries.
+  ReadingMilestone? get _milestone {
+    for (final m in readingMilestonesForLanguage(widget.language)) {
+      if (m.reference == widget.spec.readingReference) return m;
+    }
+    return null;
+  }
+
   @override
   void initState() {
     super.initState();
@@ -517,29 +624,58 @@ class _ReadingLessonBodyState extends State<_ReadingLessonBody> {
       );
     }
 
-    return Padding(
-      padding: const EdgeInsets.all(24),
-      child: Column(
-        mainAxisAlignment: MainAxisAlignment.center,
-        crossAxisAlignment: CrossAxisAlignment.center,
-        children: [
-          const Icon(Icons.menu_book_outlined, size: 56, color: Colors.grey),
-          const SizedBox(height: 16),
-          Text(
-            'Reading checkpoint',
-            style: Theme.of(context).textTheme.headlineSmall,
-            textAlign: TextAlign.center,
-          ),
-          const SizedBox(height: 8),
-          Text(
-            'Put what you\'ve learned to use reading $bookName, chapter ${chapter.chapter} — '
-            'tap a word for its gloss and parse as you go.',
-            textAlign: TextAlign.center,
-            style: const TextStyle(color: Colors.grey),
-          ),
-          const SizedBox(height: 24),
-          FilledButton(onPressed: _startReading, child: const Text('Start reading')),
-        ],
+    final milestone = _milestone;
+
+    return Center(
+      child: SingleChildScrollView(
+        padding: const EdgeInsets.all(24),
+        child: Column(
+          mainAxisAlignment: MainAxisAlignment.center,
+          crossAxisAlignment: CrossAxisAlignment.center,
+          children: [
+            const Icon(Icons.menu_book_outlined, size: 56, color: Colors.grey),
+            const SizedBox(height: 16),
+            Text(
+              'Reading checkpoint',
+              style: Theme.of(context).textTheme.headlineSmall,
+              textAlign: TextAlign.center,
+            ),
+            const SizedBox(height: 8),
+            Text(
+              'Put what you\'ve learned to use reading $bookName, chapter ${chapter.chapter} — '
+              'tap a word for its gloss and parse as you go.',
+              textAlign: TextAlign.center,
+              style: const TextStyle(color: Colors.grey),
+            ),
+            if (milestone != null) ...[
+              const SizedBox(height: 16),
+              Text(
+                'From ${milestone.sourceRef}',
+                textAlign: TextAlign.center,
+                style: const TextStyle(color: Colors.grey, fontStyle: FontStyle.italic),
+              ),
+              if (milestone.note != null) ...[
+                const SizedBox(height: 12),
+                Card(
+                  color: Theme.of(context).colorScheme.surfaceContainerHighest,
+                  child: Padding(
+                    padding: const EdgeInsets.all(16),
+                    child: Row(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        const Icon(Icons.lightbulb_outline, size: 20),
+                        const SizedBox(width: 12),
+                        Expanded(child: Text(milestone.note!)),
+                      ],
+                    ),
+                  ),
+                ),
+              ],
+            ],
+            const SizedBox(height: 24),
+            FilledButton(onPressed: _startReading, child: const Text('Start reading')),
+          ],
+        ),
       ),
     );
   }
