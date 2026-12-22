@@ -1,0 +1,14 @@
+{
+  "version": "0.0.1",
+  "configurations": [
+    {
+      "name": "biblical-languages-web-demo",
+      "runtimeExecutable": "cmd.exe",
+      "runtimeArgs": [
+        "/c",
+        "cd /d C:\\Users\\david\\AndroidStudioProjects\\biblical_languages_app\\app && C:\\Users\\david\\flutter\\bin\\flutter.bat run -d web-server --web-port 8765 -t lib/demo_main.dart"
+      ],
+      "port": 8765
+    }
+  ]
+}
