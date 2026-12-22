@@ -32,13 +32,18 @@ void main() {
 
     while (find.textContaining('Quick check').evaluate().isNotEmpty) {
       // The quiz's own option tiles are the last ListTiles in the tree —
-      // the word list above it uses plain (non-tappable) ListTiles too.
-      await tester.tap(find.byType(ListTile).last);
+      // the word list above it uses plain (non-tappable) ListTiles too. The
+      // quiz card is its own small scroll view, so scroll the target into
+      // view before tapping rather than assuming it's already on-screen.
+      final optionTile = find.byType(ListTile).last;
+      await tester.ensureVisible(optionTile);
+      await tester.tap(optionTile, warnIfMissed: false);
       await tester.pumpAndSettle();
       final nextOrDone = find.widgetWithText(TextButton, 'Next check').evaluate().isNotEmpty
           ? find.widgetWithText(TextButton, 'Next check')
           : find.widgetWithText(TextButton, 'Done');
-      await tester.tap(nextOrDone);
+      await tester.ensureVisible(nextOrDone);
+      await tester.tap(nextOrDone, warnIfMissed: false);
       await tester.pumpAndSettle();
     }
 
@@ -50,6 +55,48 @@ void main() {
 
     expect(await progress.lessonsCompletedCount('hebrew'), 1);
     expect((await progress.introducedStrongs('hebrew')).length, greaterThanOrEqualTo(3));
+  });
+
+  testWidgets('switching a quiz question to Type mode shows the on-screen keyboard and grades a typed answer',
+      (tester) async {
+    final vocab = DemoVocabSource();
+    final progress = DemoProgressStore();
+    const spec = LessonSpec.vocab(index: 0, vocabOffset: 0, vocabCount: 3);
+
+    await tester.pumpWidget(MaterialApp(
+      home: LessonScreen(
+        language: 'hebrew',
+        spec: spec,
+        vocab: vocab,
+        parsing: vocab,
+        reading: vocab,
+        progress: progress,
+      ),
+    ));
+    await tester.pumpAndSettle();
+
+    expect(find.textContaining('Quick check'), findsOneWidget);
+
+    await tester.tap(find.text('Type'));
+    await tester.pumpAndSettle();
+
+    expect(find.text('Type the word'), findsOneWidget);
+    expect(find.byIcon(Icons.backspace_outlined), findsOneWidget);
+
+    final letterKey = find.text('א').first;
+    await tester.ensureVisible(letterKey);
+    await tester.tap(letterKey, warnIfMissed: false);
+    await tester.pumpAndSettle();
+    final checkButton = find.text('Check');
+    await tester.ensureVisible(checkButton);
+    await tester.tap(checkButton, warnIfMissed: false);
+    await tester.pumpAndSettle();
+
+    // Either a correct or incorrect typed answer still shows feedback and a
+    // way to move on.
+    expect(find.textContaining('Correct').evaluate().length, greaterThanOrEqualTo(1));
+    expect(find.widgetWithText(TextButton, 'Next check').evaluate().isNotEmpty ||
+        find.widgetWithText(TextButton, 'Done').evaluate().isNotEmpty, isTrue);
   });
 
   testWidgets('a concept lesson explains the concept and lets you drill it, then finish',

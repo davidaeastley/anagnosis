@@ -4,6 +4,7 @@ import '../data/grammar_concepts.dart';
 import '../data/sources.dart';
 import 'lesson_screen.dart';
 import 'parsing_screen.dart';
+import 'sentence_builder_screen.dart';
 import 'study_plan_screen.dart';
 
 /// Phase 11: the graded lesson sequence — this app's main "Learn" feature.
@@ -125,6 +126,15 @@ class _LearnScreenState extends State<LearnScreen> {
                   vocab: widget.vocab,
                   progress: widget.progress,
                 ),
+              ),
+            ),
+          ),
+          IconButton(
+            icon: const Icon(Icons.view_week_outlined),
+            tooltip: 'Free practice: word order',
+            onPressed: () => Navigator.of(context).push(
+              MaterialPageRoute(
+                builder: (_) => SentenceBuilderScreen(language: widget.language, reading: widget.reading),
               ),
             ),
           ),

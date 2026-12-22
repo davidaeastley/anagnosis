@@ -240,6 +240,14 @@ abstract class ReadingSource {
   /// chapters' ord ranges — the passage selector and "teach me this passage"
   /// (Phase 9) are both built from this.
   Future<List<BookInfo>> listBooks(String language);
+
+  /// A random real verse with at most [maxWords] words, for the word-order
+  /// tile-assembly drill (see sentence_builder_screen.dart) — short verses
+  /// make a more approachable "put these tiles back in order" puzzle than an
+  /// arbitrary one might. Falls back to whatever verse was last tried if
+  /// nothing short enough turns up in a few attempts, rather than null,
+  /// since every language has at least some verses.
+  Future<ReadingVerse?> randomVerse(String language, {int maxWords = 10});
 }
 
 /// Abstraction over "where frequency-ranked words come from" so the UI layer

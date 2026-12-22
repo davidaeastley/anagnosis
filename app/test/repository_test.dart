@@ -235,6 +235,17 @@ void main() {
       expect(v2!.reference, 'Genesis 1:2');
       expect(v3!.reference, 'Genesis 1:3');
     });
+
+    test('randomVerse returns a real verse with no more than maxWords words', () async {
+      final verse = await repo.randomVerse('greek', maxWords: 10);
+      expect(verse, isNotNull);
+      expect(verse!.words.length, lessThanOrEqualTo(10));
+      expect(verse.reference, isNotEmpty);
+    });
+
+    test('randomVerse returns null for an unsupported language code', () async {
+      expect(await repo.randomVerse('klingon'), isNull);
+    });
   });
 
   group('ProgressRepository (local-only review scheduling)', () {

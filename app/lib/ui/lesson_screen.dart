@@ -5,10 +5,12 @@ import 'package:flutter/material.dart';
 import '../data/grammar_concepts.dart';
 import '../data/sources.dart';
 import '../data/vocab_word.dart';
+import '../parsing/diacritics.dart';
 import '../parsing/latin_morph_parser.dart';
 import '../parsing/morph_parser.dart';
 import '../srs/fsrs.dart';
 import 'reading_screen.dart';
+import 'script_keyboard.dart';
 
 /// Phase 11: one lesson's content and completion flow. Dispatches by
 /// [LessonSpec.kind] to one of three bodies below — each is a "curated front
@@ -100,19 +102,28 @@ class _VocabLessonBody extends StatefulWidget {
   State<_VocabLessonBody> createState() => _VocabLessonBodyState();
 }
 
+/// Tiles (pick the gloss — recognition) vs Type (given the gloss, spell the
+/// word — production) for the end-of-lesson quiz below, per the user's
+/// "tiles for early learning, typing for reinforcement" framing. A
+/// per-question toggle, not a global setting, so a learner can switch the
+/// moment they feel ready.
+enum _QuizInputMode { tiles, type }
+
 class _VocabLessonBodyState extends State<_VocabLessonBody> {
   List<VocabWord>? _words;
   bool _finishing = false;
 
-  // A short end-of-lesson check (lemma -> gloss, multiple choice) over a
-  // few of the words just shown — reinforces immediate recall before a word
-  // enters the Review queue, rather than being the only thing standing
-  // between "look these over" and "finish lesson". Doesn't feed SRS grading
-  // itself (gradeWord below always introduces every word at Rating.good);
-  // real retention tracking is Review's job, this is just a quick check.
+  // A short end-of-lesson check over a few of the words just shown —
+  // reinforces immediate recall before a word enters the Review queue,
+  // rather than being the only thing standing between "look these over" and
+  // "finish lesson". Doesn't feed SRS grading itself (gradeWord below always
+  // introduces every word at Rating.good); real retention tracking is
+  // Review's job, this is just a quick check.
   List<VocabWord>? _quizWords;
   int _quizIndex = 0;
   String? _quizSelected;
+  _QuizInputMode _quizInputMode = _QuizInputMode.tiles;
+  final _typedController = TextEditingController();
 
   bool get _isHebrew => widget.language == 'hebrew';
   bool get _quizDone => _quizWords == null || _quizIndex >= _quizWords!.length;
@@ -121,6 +132,12 @@ class _VocabLessonBodyState extends State<_VocabLessonBody> {
   void initState() {
     super.initState();
     _load();
+  }
+
+  @override
+  void dispose() {
+    _typedController.dispose();
+    super.dispose();
   }
 
   Future<void> _load() async {
@@ -141,7 +158,22 @@ class _VocabLessonBodyState extends State<_VocabLessonBody> {
     setState(() => _quizSelected = choice);
   }
 
+  void _checkTypedQuiz(VocabWord word) {
+    if (_quizSelected != null) return;
+    setState(() => _quizSelected = _typedController.text);
+  }
+
+  void _switchQuizInputMode(_QuizInputMode mode) {
+    if (mode == _quizInputMode) return;
+    _typedController.clear();
+    setState(() {
+      _quizInputMode = mode;
+      _quizSelected = null;
+    });
+  }
+
   void _nextQuiz() {
+    _typedController.clear();
     setState(() {
       _quizIndex++;
       _quizSelected = null;
@@ -213,6 +245,64 @@ class _VocabLessonBodyState extends State<_VocabLessonBody> {
 
   Widget _buildQuiz(List<VocabWord> allWords) {
     final quizWord = _quizWords![_quizIndex];
+
+    return Padding(
+      padding: const EdgeInsets.fromLTRB(16, 0, 16, 8),
+      child: Card(
+        color: Theme.of(context).colorScheme.surfaceContainerHighest,
+        // Bounded + internally scrollable: the Type variant (full
+        // ScriptKeyboard included) is taller than the Tiles variant, and
+        // this card sits in a fixed (non-Expanded) slot of the surrounding
+        // Column alongside the word list above it — without a cap here, a
+        // small screen can overflow instead of just scrolling the card.
+        child: ConstrainedBox(
+          constraints: const BoxConstraints(maxHeight: 320),
+          child: SingleChildScrollView(
+            padding: const EdgeInsets.all(16),
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Row(
+                  children: [
+                    Expanded(
+                      child: Text('Quick check ${_quizIndex + 1} of ${_quizWords!.length}',
+                          style: Theme.of(context).textTheme.labelLarge),
+                    ),
+                    SegmentedButton<_QuizInputMode>(
+                      segments: const [
+                        ButtonSegment(value: _QuizInputMode.tiles, label: Text('Tiles')),
+                        ButtonSegment(value: _QuizInputMode.type, label: Text('Type')),
+                      ],
+                      selected: {_quizInputMode},
+                      onSelectionChanged: (s) => _switchQuizInputMode(s.first),
+                    ),
+                  ],
+                ),
+                const SizedBox(height: 8),
+                if (_quizInputMode == _QuizInputMode.tiles)
+                  _buildTilesQuiz(allWords, quizWord)
+                else
+                  _buildTypedQuiz(quizWord),
+                if (_quizSelected != null) ...[
+                  const SizedBox(height: 4),
+                  Align(
+                    alignment: Alignment.centerRight,
+                    child: TextButton(
+                      onPressed: _nextQuiz,
+                      child: Text(_quizIndex < _quizWords!.length - 1 ? 'Next check' : 'Done'),
+                    ),
+                  ),
+                ],
+              ],
+            ),
+          ),
+        ),
+      ),
+    );
+  }
+
+  /// Recognition direction: shown the word, pick its meaning.
+  Widget _buildTilesQuiz(List<VocabWord> allWords, VocabWord quizWord) {
     final distractorPool = allWords.where((w) => w.strong != quizWord.strong).toList()..shuffle();
     final options = <String>{
       quizWord.gloss ?? '',
@@ -220,61 +310,76 @@ class _VocabLessonBodyState extends State<_VocabLessonBody> {
     }.toList()
       ..shuffle(Random(Object.hash(quizWord.strong, _quizIndex)));
 
-    return Padding(
-      padding: const EdgeInsets.fromLTRB(16, 0, 16, 8),
-      child: Card(
-        color: Theme.of(context).colorScheme.surfaceContainerHighest,
-        child: Padding(
-          padding: const EdgeInsets.all(16),
-          child: Column(
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: [
-              Text('Quick check ${_quizIndex + 1} of ${_quizWords!.length}',
-                  style: Theme.of(context).textTheme.labelLarge),
-              const SizedBox(height: 4),
-              Row(
-                children: [
-                  Expanded(
-                    child: Directionality(
-                      textDirection: _isHebrew ? TextDirection.rtl : TextDirection.ltr,
-                      child: Text(quizWord.lemma ?? '?',
-                          style: const TextStyle(fontSize: 24, fontWeight: FontWeight.bold)),
-                    ),
-                  ),
-                ],
-              ),
-              const SizedBox(height: 8),
-              const Text('What does this word mean?'),
-              const SizedBox(height: 8),
-              for (final option in options)
-                Card(
-                  color: _quizSelected == null
-                      ? null
-                      : option == (quizWord.gloss ?? '')
-                          ? Colors.green.shade100
-                          : option == _quizSelected
-                              ? Colors.red.shade100
-                              : null,
-                  child: ListTile(
-                    dense: true,
-                    title: Text(option),
-                    onTap: () => _answerQuiz(quizWord, option),
-                  ),
-                ),
-              if (_quizSelected != null) ...[
-                const SizedBox(height: 4),
-                Align(
-                  alignment: Alignment.centerRight,
-                  child: TextButton(
-                    onPressed: _nextQuiz,
-                    child: Text(_quizIndex < _quizWords!.length - 1 ? 'Next check' : 'Done'),
-                  ),
-                ),
-              ],
-            ],
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        Directionality(
+          textDirection: _isHebrew ? TextDirection.rtl : TextDirection.ltr,
+          child: Text(quizWord.lemma ?? '?', style: const TextStyle(fontSize: 24, fontWeight: FontWeight.bold)),
+        ),
+        const SizedBox(height: 8),
+        const Text('What does this word mean?'),
+        const SizedBox(height: 8),
+        for (final option in options)
+          Card(
+            color: _quizSelected == null
+                ? null
+                : option == (quizWord.gloss ?? '')
+                    ? Colors.green.shade100
+                    : option == _quizSelected
+                        ? Colors.red.shade100
+                        : null,
+            child: ListTile(
+              dense: true,
+              title: Text(option),
+              onTap: () => _answerQuiz(quizWord, option),
+            ),
+          ),
+      ],
+    );
+  }
+
+  /// Production direction: shown the meaning, spell the word — the "typing
+  /// as reinforcement" half of the tiles/typing pair, using [ScriptKeyboard]
+  /// so no OS keyboard layout is required, and graded leniently (diacritics
+  /// ignored — see diacritics.dart) since getting niqqud/accents exactly
+  /// right isn't the point of a vocabulary check.
+  Widget _buildTypedQuiz(VocabWord quizWord) {
+    final correct = _quizSelected != null && matchesLeniently(_quizSelected!, quizWord.lemma ?? '');
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        Text('"${quizWord.gloss ?? ''}"', style: const TextStyle(fontSize: 20, fontWeight: FontWeight.bold)),
+        const SizedBox(height: 8),
+        const Text('Type the word'),
+        const SizedBox(height: 8),
+        Directionality(
+          textDirection: _isHebrew ? TextDirection.rtl : TextDirection.ltr,
+          child: TextField(
+            controller: _typedController,
+            readOnly: true,
+            showCursor: true,
+            style: const TextStyle(fontSize: 22),
+            decoration: const InputDecoration(border: OutlineInputBorder(), isDense: true),
           ),
         ),
-      ),
+        if (_quizSelected != null) ...[
+          const SizedBox(height: 4),
+          Text(
+            correct ? 'Correct!' : 'Correct answer: ${quizWord.lemma ?? '?'}',
+            style: TextStyle(
+              color: correct ? Colors.green.shade700 : Colors.red.shade700,
+              fontWeight: FontWeight.bold,
+            ),
+          ),
+        ],
+        const SizedBox(height: 8),
+        if (_quizSelected == null) ...[
+          ScriptKeyboard(language: widget.language, controller: _typedController),
+          const SizedBox(height: 8),
+          FilledButton(onPressed: () => _checkTypedQuiz(quizWord), child: const Text('Check')),
+        ],
+      ],
     );
   }
 }

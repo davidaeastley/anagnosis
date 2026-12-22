@@ -3,8 +3,10 @@ import 'dart:math';
 import 'package:flutter/material.dart';
 
 import '../data/sources.dart';
+import '../parsing/diacritics.dart';
 import '../parsing/latin_morph_parser.dart';
 import '../parsing/morph_parser.dart';
+import 'script_keyboard.dart';
 
 /// Pillar 2: parsing drills generated from real tagged forms.
 ///
@@ -39,8 +41,16 @@ class ParsingScreen extends StatefulWidget {
 
 enum _DrillMode { parse, produce }
 
+/// Produce mode's own sub-choice, per the user's "tiles for early learning,
+/// typing for reinforcement" framing — a per-exercise toggle rather than a
+/// global setting, so a learner can drop into typing mode the moment they're
+/// ready without a trip to Settings.
+enum _InputMode { tiles, type }
+
 class _ParsingScreenState extends State<ParsingScreen> {
   _DrillMode _mode = _DrillMode.parse;
+  _InputMode _inputMode = _InputMode.tiles;
+  final _typedController = TextEditingController();
 
   ParsingCandidate? _candidate;
   bool _loading = true;
@@ -57,6 +67,12 @@ class _ParsingScreenState extends State<ParsingScreen> {
   // the one form that matches the full description at once).
   List<ParsingCandidate>? _produceOptions;
   String? _produceGloss;
+
+  @override
+  void dispose() {
+    _typedController.dispose();
+    super.dispose();
+  }
 
   bool get _isHebrew => widget.language == 'hebrew';
   Map<String, List<String>> get _optionsByCategory => switch (widget.language) {
@@ -75,6 +91,16 @@ class _ParsingScreenState extends State<ParsingScreen> {
     if (mode == _mode) return;
     setState(() => _mode = mode);
     _loadNext();
+  }
+
+  void _switchInputMode(_InputMode mode) {
+    if (mode == _inputMode) return;
+    _typedController.clear();
+    setState(() {
+      _inputMode = mode;
+      _selectedAnswer = null;
+      _wasCorrect = null;
+    });
   }
 
   Future<void> _loadNext() async {
@@ -147,6 +173,7 @@ class _ParsingScreenState extends State<ParsingScreen> {
     }
 
     final options = [target, ...distractors]..shuffle(Random(Object.hash(target.surface, target.reference)));
+    _typedController.clear();
     setState(() {
       _candidate = target;
       _produceOptions = options;
@@ -214,6 +241,18 @@ class _ParsingScreenState extends State<ParsingScreen> {
     _loadNext();
   }
 
+  void _checkTyped() {
+    if (_selectedAnswer != null) return;
+    final typed = _typedController.text;
+    final correct = matchesLeniently(typed, _candidate!.surface);
+    setState(() {
+      _selectedAnswer = typed; // marks this question as answered
+      _wasCorrect = correct;
+      if (correct) _correctCount++;
+    });
+    widget.progress.logParsingAnswer(widget.language, correct);
+  }
+
   @override
   Widget build(BuildContext context) {
     return Scaffold(
@@ -278,8 +317,10 @@ class _ParsingScreenState extends State<ParsingScreen> {
   }
 
   /// Produce mode: states the target word's gloss and full morphology, then
-  /// asks which of several real attested surface forms matches — the surface
-  /// form itself stays hidden until answered.
+  /// asks for the matching surface form — either picked from real attested
+  /// tiles, or typed from scratch via [ScriptKeyboard] and graded leniently
+  /// (diacritics ignored; see diacritics.dart) — the surface form itself
+  /// stays hidden until answered either way.
   Widget _buildProduceDrill(ParsingCandidate target) {
     final options = _produceOptions;
     if (options == null) return const Center(child: CircularProgressIndicator());
@@ -289,7 +330,19 @@ class _ParsingScreenState extends State<ParsingScreen> {
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          Text(target.reference, style: const TextStyle(color: Colors.grey)),
+          Row(
+            children: [
+              Expanded(child: Text(target.reference, style: const TextStyle(color: Colors.grey))),
+              SegmentedButton<_InputMode>(
+                segments: const [
+                  ButtonSegment(value: _InputMode.tiles, label: Text('Tiles')),
+                  ButtonSegment(value: _InputMode.type, label: Text('Type')),
+                ],
+                selected: {_inputMode},
+                onSelectionChanged: (s) => _switchInputMode(s.first),
+              ),
+            ],
+          ),
           const SizedBox(height: 8),
           if (_produceGloss != null && _produceGloss!.isNotEmpty) ...[
             Text('"${_produceGloss!}"', style: Theme.of(context).textTheme.headlineSmall),
@@ -297,14 +350,10 @@ class _ParsingScreenState extends State<ParsingScreen> {
           ],
           Text(_describeForm(target), style: Theme.of(context).textTheme.titleMedium),
           const SizedBox(height: 24),
-          Text('Which form matches?', style: Theme.of(context).textTheme.titleLarge),
-          const SizedBox(height: 16),
           Expanded(
-            child: ListView(
-              children: [
-                for (final option in options) _produceOptionTile(option, target.surface),
-              ],
-            ),
+            child: _inputMode == _InputMode.tiles
+                ? _buildProduceTiles(options, target.surface)
+                : _buildProduceTyped(target.surface),
           ),
           if (_selectedAnswer != null)
             Row(
@@ -322,6 +371,56 @@ class _ParsingScreenState extends State<ParsingScreen> {
                 FilledButton(onPressed: _nextProduce, child: const Text('Next word')),
               ],
             ),
+        ],
+      ),
+    );
+  }
+
+  Widget _buildProduceTiles(List<ParsingCandidate> options, String correctSurface) {
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        Text('Which form matches?', style: Theme.of(context).textTheme.titleLarge),
+        const SizedBox(height: 16),
+        Expanded(
+          child: ListView(
+            children: [for (final option in options) _produceOptionTile(option, correctSurface)],
+          ),
+        ),
+      ],
+    );
+  }
+
+  Widget _buildProduceTyped(String correctSurface) {
+    return SingleChildScrollView(
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Text('Type the form', style: Theme.of(context).textTheme.titleLarge),
+          const SizedBox(height: 16),
+          Directionality(
+            textDirection: _isHebrew ? TextDirection.rtl : TextDirection.ltr,
+            child: TextField(
+              controller: _typedController,
+              readOnly: true, // input comes only from ScriptKeyboard below
+              showCursor: true,
+              style: const TextStyle(fontSize: 28),
+              decoration: const InputDecoration(border: OutlineInputBorder()),
+            ),
+          ),
+          if (_selectedAnswer != null && !_wasCorrect!) ...[
+            const SizedBox(height: 8),
+            Directionality(
+              textDirection: _isHebrew ? TextDirection.rtl : TextDirection.ltr,
+              child: Text('Correct answer: $correctSurface', style: TextStyle(color: Colors.green.shade700)),
+            ),
+          ],
+          const SizedBox(height: 16),
+          if (_selectedAnswer == null) ...[
+            ScriptKeyboard(language: widget.language, controller: _typedController),
+            const SizedBox(height: 16),
+            FilledButton(onPressed: _checkTyped, child: const Text('Check')),
+          ],
         ],
       ),
     );

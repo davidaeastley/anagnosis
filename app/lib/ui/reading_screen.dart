@@ -5,6 +5,7 @@ import '../data/vocab_word.dart';
 import '../parsing/latin_morph_parser.dart';
 import '../parsing/morph_parser.dart';
 import 'passage_selector_screen.dart';
+import 'verse_typing_screen.dart';
 
 /// Pillar 3: graded extensive reading over the real interlinear text.
 /// Continuous verse-by-verse reading with tap-for-gloss/parse, and
@@ -176,6 +177,20 @@ class _ReadingScreenState extends State<ReadingScreen> {
             tooltip: 'Go to passage',
             onPressed: _openPassageSelector,
           ),
+          if (_verse != null)
+            IconButton(
+              icon: const Icon(Icons.keyboard_outlined),
+              tooltip: 'Type out this verse',
+              onPressed: () => Navigator.of(context).push(
+                MaterialPageRoute(
+                  builder: (_) => VerseTypingScreen(
+                    language: widget.language,
+                    verse: _verse!,
+                    vocabByStrong: _vocabByStrong,
+                  ),
+                ),
+              ),
+            ),
         ],
       ),
       body: _loading

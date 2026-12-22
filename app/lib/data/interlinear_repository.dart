@@ -218,6 +218,21 @@ class InterlinearRepository implements VocabSource, ParsingSource, ReadingSource
     ];
   }
 
+  @override
+  Future<ReadingVerse?> randomVerse(String language, {int maxWords = 10}) async {
+    final max = await maxOrd(language);
+    if (max == 0) return null;
+
+    ReadingVerse? lastSeen;
+    for (var attempt = 0; attempt < 25; attempt++) {
+      final verse = await verseAt(language, Random().nextInt(max) + 1);
+      if (verse == null) continue;
+      lastSeen = verse;
+      if (verse.words.length >= 3 && verse.words.length <= maxWords) return verse;
+    }
+    return lastSeen;
+  }
+
   /// A word's `strong` field is a single number ("2316") or a prefix+main
   /// pair joined by '/' ("b/7225") when a morpheme like a preposition is
   /// fused onto it — the main word's number is always the last segment, and

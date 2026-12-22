@@ -200,6 +200,12 @@ class DemoVocabSource implements VocabSource, ParsingSource, ReadingSource {
   Future<int> maxOrd(String language) async => _passageFor(language).length;
 
   @override
+  Future<ReadingVerse?> randomVerse(String language, {int maxWords = 10}) async {
+    final verses = _passageFor(language);
+    return verses.isEmpty ? null : verses.first;
+  }
+
+  @override
   Future<List<BookInfo>> listBooks(String language) async {
     final verses = _passageFor(language);
     if (verses.isEmpty) return [];
