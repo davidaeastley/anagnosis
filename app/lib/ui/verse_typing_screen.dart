@@ -3,14 +3,14 @@ import 'package:flutter/material.dart';
 import '../data/sources.dart';
 import '../data/vocab_word.dart';
 import '../parsing/diacritics.dart';
-import 'script_keyboard.dart';
 
 /// Full-verse typing practice — the "typing as reinforcement" counterpart to
 /// [ReadingScreen]'s tap-for-gloss reading mode, for a learner who wants to
 /// produce a whole verse from memory rather than just recognize it. Steps
 /// through the verse's words one at a time: each word's English gloss (if
 /// known) is shown as a prompt, and the learner types the Hebrew/Greek/Latin
-/// word via [ScriptKeyboard], graded leniently (diacritics ignored — see
+/// word using the device's own keyboard (see Settings for how to add a
+/// Hebrew/Greek keyboard), graded leniently (diacritics ignored — see
 /// diacritics.dart). Deliberately word-by-word rather than one long typed
 /// line: grading a whole verse as a single string would make one typo
 /// anywhere mask every other word's correctness.
@@ -117,10 +117,10 @@ class _VerseTypingScreenState extends State<VerseTypingScreen> {
             textDirection: _isHebrew ? TextDirection.rtl : TextDirection.ltr,
             child: TextField(
               controller: _controller,
-              readOnly: true,
-              showCursor: true,
+              autofocus: true,
               style: const TextStyle(fontSize: 26),
               decoration: const InputDecoration(border: OutlineInputBorder()),
+              onSubmitted: (_) => _check(),
             ),
           ),
           if (_wasCorrect != null) ...[
@@ -139,8 +139,6 @@ class _VerseTypingScreenState extends State<VerseTypingScreen> {
           ],
           const SizedBox(height: 16),
           if (_wasCorrect == null) ...[
-            ScriptKeyboard(language: widget.language, controller: _controller),
-            const SizedBox(height: 16),
             FilledButton(onPressed: _check, child: const Text('Check')),
           ] else
             FilledButton(

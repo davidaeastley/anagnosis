@@ -10,7 +10,6 @@ import '../parsing/latin_morph_parser.dart';
 import '../parsing/morph_parser.dart';
 import '../srs/fsrs.dart';
 import 'reading_screen.dart';
-import 'script_keyboard.dart';
 
 /// Phase 11: one lesson's content and completion flow. Dispatches by
 /// [LessonSpec.kind] to one of three bodies below — each is a "curated front
@@ -250,11 +249,10 @@ class _VocabLessonBodyState extends State<_VocabLessonBody> {
       padding: const EdgeInsets.fromLTRB(16, 0, 16, 8),
       child: Card(
         color: Theme.of(context).colorScheme.surfaceContainerHighest,
-        // Bounded + internally scrollable: the Type variant (full
-        // ScriptKeyboard included) is taller than the Tiles variant, and
-        // this card sits in a fixed (non-Expanded) slot of the surrounding
-        // Column alongside the word list above it — without a cap here, a
-        // small screen can overflow instead of just scrolling the card.
+        // Bounded + internally scrollable: this card sits in a fixed
+        // (non-Expanded) slot of the surrounding Column alongside the word
+        // list above it — without a cap here, a small screen can overflow
+        // instead of just scrolling the card.
         child: ConstrainedBox(
           constraints: const BoxConstraints(maxHeight: 320),
           child: SingleChildScrollView(
@@ -340,10 +338,10 @@ class _VocabLessonBodyState extends State<_VocabLessonBody> {
   }
 
   /// Production direction: shown the meaning, spell the word — the "typing
-  /// as reinforcement" half of the tiles/typing pair, using [ScriptKeyboard]
-  /// so no OS keyboard layout is required, and graded leniently (diacritics
-  /// ignored — see diacritics.dart) since getting niqqud/accents exactly
-  /// right isn't the point of a vocabulary check.
+  /// as reinforcement" half of the tiles/typing pair, using the device's own
+  /// keyboard, and graded leniently (diacritics ignored — see
+  /// diacritics.dart) since getting niqqud/accents exactly right isn't the
+  /// point of a vocabulary check.
   Widget _buildTypedQuiz(VocabWord quizWord) {
     final correct = _quizSelected != null && matchesLeniently(_quizSelected!, quizWord.lemma ?? '');
     return Column(
@@ -357,10 +355,10 @@ class _VocabLessonBodyState extends State<_VocabLessonBody> {
           textDirection: _isHebrew ? TextDirection.rtl : TextDirection.ltr,
           child: TextField(
             controller: _typedController,
-            readOnly: true,
-            showCursor: true,
+            autofocus: true,
             style: const TextStyle(fontSize: 22),
             decoration: const InputDecoration(border: OutlineInputBorder(), isDense: true),
+            onSubmitted: (_) => _checkTypedQuiz(quizWord),
           ),
         ),
         if (_quizSelected != null) ...[
@@ -375,8 +373,6 @@ class _VocabLessonBodyState extends State<_VocabLessonBody> {
         ],
         const SizedBox(height: 8),
         if (_quizSelected == null) ...[
-          ScriptKeyboard(language: widget.language, controller: _typedController),
-          const SizedBox(height: 8),
           FilledButton(onPressed: () => _checkTypedQuiz(quizWord), child: const Text('Check')),
         ],
       ],

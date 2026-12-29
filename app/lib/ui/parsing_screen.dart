@@ -6,7 +6,6 @@ import '../data/sources.dart';
 import '../parsing/diacritics.dart';
 import '../parsing/latin_morph_parser.dart';
 import '../parsing/morph_parser.dart';
-import 'script_keyboard.dart';
 
 /// Pillar 2: parsing drills generated from real tagged forms.
 ///
@@ -318,9 +317,9 @@ class _ParsingScreenState extends State<ParsingScreen> {
 
   /// Produce mode: states the target word's gloss and full morphology, then
   /// asks for the matching surface form — either picked from real attested
-  /// tiles, or typed from scratch via [ScriptKeyboard] and graded leniently
-  /// (diacritics ignored; see diacritics.dart) — the surface form itself
-  /// stays hidden until answered either way.
+  /// tiles, or typed from scratch on the device's own keyboard and graded
+  /// leniently (diacritics ignored; see diacritics.dart) — the surface form
+  /// itself stays hidden until answered either way.
   Widget _buildProduceDrill(ParsingCandidate target) {
     final options = _produceOptions;
     if (options == null) return const Center(child: CircularProgressIndicator());
@@ -402,10 +401,10 @@ class _ParsingScreenState extends State<ParsingScreen> {
             textDirection: _isHebrew ? TextDirection.rtl : TextDirection.ltr,
             child: TextField(
               controller: _typedController,
-              readOnly: true, // input comes only from ScriptKeyboard below
-              showCursor: true,
+              autofocus: true,
               style: const TextStyle(fontSize: 28),
               decoration: const InputDecoration(border: OutlineInputBorder()),
+              onSubmitted: (_) => _checkTyped(),
             ),
           ),
           if (_selectedAnswer != null && !_wasCorrect!) ...[
@@ -417,8 +416,6 @@ class _ParsingScreenState extends State<ParsingScreen> {
           ],
           const SizedBox(height: 16),
           if (_selectedAnswer == null) ...[
-            ScriptKeyboard(language: widget.language, controller: _typedController),
-            const SizedBox(height: 16),
             FilledButton(onPressed: _checkTyped, child: const Text('Check')),
           ],
         ],

@@ -17,11 +17,10 @@ void main() {
 
     expect(find.text('Word 1 of 2'), findsOneWidget);
 
-    // Type the first word's bare consonants (no niqqud) via the keyboard —
-    // matchesLeniently should still accept it against the pointed surface.
-    for (final letter in ['ב', 'ר', 'א', 'ש', 'י', 'ת']) {
-      await tester.tap(find.text(letter).first);
-    }
+    // Type the first word's bare consonants (no niqqud) on the device
+    // keyboard — matchesLeniently should still accept it against the
+    // pointed surface.
+    await tester.enterText(find.byType(TextField), 'בראשית');
     await tester.pumpAndSettle();
     await tester.tap(find.text('Check'));
     await tester.pumpAndSettle();
@@ -40,7 +39,7 @@ void main() {
     ));
     await tester.pumpAndSettle();
 
-    await tester.tap(find.text('א').first);
+    await tester.enterText(find.byType(TextField), 'א');
     await tester.pumpAndSettle();
     await tester.tap(find.text('Check'));
     await tester.pumpAndSettle();
@@ -61,9 +60,7 @@ void main() {
     ));
     await tester.pumpAndSettle();
 
-    for (final letter in ['ב', 'ר', 'א']) {
-      await tester.tap(find.text(letter).first);
-    }
+    await tester.enterText(find.byType(TextField), 'ברא');
     await tester.pumpAndSettle();
     await tester.tap(find.text('Check'));
     await tester.pumpAndSettle();

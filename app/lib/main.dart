@@ -33,7 +33,7 @@ class _BiblicalLanguagesAppState extends State<BiblicalLanguagesApp> {
   @override
   Widget build(BuildContext context) {
     return MaterialApp(
-      title: 'Biblical Languages',
+      title: 'Anagnosis',
       debugShowCheckedModeBanner: false,
       theme: themeForViewMode(_viewMode),
       home: FutureBuilder(

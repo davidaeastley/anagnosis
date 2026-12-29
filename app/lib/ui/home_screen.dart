@@ -4,6 +4,7 @@ import '../data/sources.dart';
 import '../gamification/levels.dart';
 import 'credits_screen.dart';
 import 'heatmap.dart';
+import 'keyboard_tutorial_dialog.dart';
 import 'settings_screen.dart';
 
 /// Pillar overview dashboard — streak, level/XP, daily goal, review history,
@@ -54,6 +55,15 @@ class _HomeScreenState extends State<HomeScreen> {
   void initState() {
     super.initState();
     _refresh();
+    if (!widget.settings.hasSeenKeyboardTutorial) {
+      WidgetsBinding.instance.addPostFrameCallback((_) => _showKeyboardTutorial());
+    }
+  }
+
+  Future<void> _showKeyboardTutorial() async {
+    if (!mounted) return;
+    await showKeyboardTutorialDialog(context);
+    widget.onSettingsChanged(widget.settings.copyWith(hasSeenKeyboardTutorial: true));
   }
 
   Future<void> _refresh() async {
@@ -88,7 +98,7 @@ class _HomeScreenState extends State<HomeScreen> {
     final streak = currentStreak(_counts);
     return Scaffold(
       appBar: AppBar(
-        title: const Text('Biblical Languages'),
+        title: const Text('Anagnosis'),
         actions: [
           IconButton(
             icon: const Icon(Icons.settings_outlined),

@@ -292,6 +292,11 @@ class AppSettings {
   final bool heatmapWeekStartsMonday;
   final bool heatmapShowMonthLabels;
 
+  /// Whether the "install a Hebrew/Greek keyboard" tutorial dialog (shown
+  /// once on first launch) has already been dismissed — see
+  /// keyboard_tutorial_dialog.dart.
+  final bool hasSeenKeyboardTutorial;
+
   const AppSettings({
     this.viewMode = ViewMode.dark,
     this.dailyGoal = 20,
@@ -299,6 +304,7 @@ class AppSettings {
     this.heatmapColorTheme = HeatmapColorTheme.green,
     this.heatmapWeekStartsMonday = false,
     this.heatmapShowMonthLabels = false,
+    this.hasSeenKeyboardTutorial = false,
   });
 
   AppSettings copyWith({
@@ -308,6 +314,7 @@ class AppSettings {
     HeatmapColorTheme? heatmapColorTheme,
     bool? heatmapWeekStartsMonday,
     bool? heatmapShowMonthLabels,
+    bool? hasSeenKeyboardTutorial,
   }) {
     return AppSettings(
       viewMode: viewMode ?? this.viewMode,
@@ -316,6 +323,7 @@ class AppSettings {
       heatmapColorTheme: heatmapColorTheme ?? this.heatmapColorTheme,
       heatmapWeekStartsMonday: heatmapWeekStartsMonday ?? this.heatmapWeekStartsMonday,
       heatmapShowMonthLabels: heatmapShowMonthLabels ?? this.heatmapShowMonthLabels,
+      hasSeenKeyboardTutorial: hasSeenKeyboardTutorial ?? this.hasSeenKeyboardTutorial,
     );
   }
 
@@ -326,6 +334,7 @@ class AppSettings {
         'heatmapColorTheme': heatmapColorTheme.name,
         'heatmapWeekStartsMonday': heatmapWeekStartsMonday,
         'heatmapShowMonthLabels': heatmapShowMonthLabels,
+        'hasSeenKeyboardTutorial': hasSeenKeyboardTutorial,
       };
 
   factory AppSettings.fromJson(Map<String, Object?> json) {
@@ -343,6 +352,7 @@ class AppSettings {
       ),
       heatmapWeekStartsMonday: json['heatmapWeekStartsMonday'] as bool? ?? defaults.heatmapWeekStartsMonday,
       heatmapShowMonthLabels: json['heatmapShowMonthLabels'] as bool? ?? defaults.heatmapShowMonthLabels,
+      hasSeenKeyboardTutorial: json['hasSeenKeyboardTutorial'] as bool? ?? defaults.hasSeenKeyboardTutorial,
     );
   }
 }

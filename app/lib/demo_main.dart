@@ -29,7 +29,7 @@ class _DemoAppState extends State<DemoApp> {
   @override
   Widget build(BuildContext context) {
     return MaterialApp(
-      title: 'Biblical Languages (demo)',
+      title: 'Anagnosis (demo)',
       debugShowCheckedModeBanner: false,
       theme: themeForViewMode(_viewMode),
       home: _DemoRoot(onViewModeChanged: (mode) => setState(() => _viewMode = mode)),

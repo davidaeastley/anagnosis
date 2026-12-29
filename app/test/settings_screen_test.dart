@@ -55,13 +55,19 @@ void main() {
     expect(changed?.heatmapWeekStartsMonday, true);
   });
 
-  testWidgets('shows keyboard install instructions', (WidgetTester tester) async {
+  testWidgets('keyboard tutorial button opens the install instructions dialog', (WidgetTester tester) async {
     await tester.pumpWidget(MaterialApp(
       home: SettingsScreen(settings: const AppSettings(), onChanged: (_) {}, progress: DemoProgressStore()),
     ));
 
-    await tester.scrollUntilVisible(find.textContaining('Hebrew (Gboard)'), 300);
-    expect(find.textContaining('Hebrew (Gboard)'), findsOneWidget);
-    expect(find.textContaining('Greek (Gboard)'), findsOneWidget);
+    final button = find.text('How to add a Hebrew/Greek keyboard');
+    await tester.scrollUntilVisible(button, 300);
+    await tester.ensureVisible(button);
+    await tester.pumpAndSettle();
+    await tester.tap(button);
+    await tester.pumpAndSettle();
+
+    expect(find.text('Got it'), findsOneWidget);
+    expect(find.textContaining('globe'), findsOneWidget);
   });
 }

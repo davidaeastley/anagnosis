@@ -1,6 +1,7 @@
 // Smoke test: the demo app (in-memory data, no platform plugins needed)
 // builds and shows its home screen without throwing.
 import 'package:biblical_languages/data/demo_sources.dart';
+import 'package:biblical_languages/data/sources.dart';
 import 'package:biblical_languages/ui/home_screen.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -14,6 +15,7 @@ void main() {
         progress: DemoProgressStore(),
         parsing: interlinear,
         reading: interlinear,
+        settings: const AppSettings(hasSeenKeyboardTutorial: true),
         onSettingsChanged: (_) {},
       ),
     ));
@@ -38,6 +40,7 @@ void main() {
         reading: interlinear,
         selectedLanguage: 'hebrew',
         onSelectLanguage: (language) => selected = language,
+        settings: const AppSettings(hasSeenKeyboardTutorial: true),
         onSettingsChanged: (_) {},
       ),
     ));
@@ -47,5 +50,27 @@ void main() {
     await tester.pumpAndSettle();
 
     expect(selected, 'greek');
+  });
+
+  testWidgets('shows the keyboard tutorial once on first launch and remembers it was seen', (tester) async {
+    final interlinear = DemoVocabSource();
+    AppSettings? changed;
+    await tester.pumpWidget(MaterialApp(
+      home: HomeScreen(
+        interlinear: interlinear,
+        progress: DemoProgressStore(),
+        parsing: interlinear,
+        reading: interlinear,
+        onSettingsChanged: (s) => changed = s,
+      ),
+    ));
+    await tester.pumpAndSettle();
+
+    expect(find.text('Got it'), findsOneWidget);
+
+    await tester.tap(find.text('Got it'));
+    await tester.pumpAndSettle();
+
+    expect(changed?.hasSeenKeyboardTutorial, true);
   });
 }

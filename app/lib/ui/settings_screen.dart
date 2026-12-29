@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter/services.dart' show Clipboard, ClipboardData;
 
 import '../data/sources.dart';
+import 'keyboard_tutorial_dialog.dart';
 import 'theme.dart';
 
 /// Phase 8: the app's first settings screen. Viewing mode, daily goal, and
@@ -99,9 +100,13 @@ class _SettingsScreenState extends State<SettingsScreen> {
           ),
           const Divider(),
           _SectionHeader('Typing Hebrew & Greek'),
-          const Padding(
-            padding: EdgeInsets.symmetric(horizontal: 16, vertical: 8),
-            child: _KeyboardInstructions(),
+          Padding(
+            padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 8),
+            child: OutlinedButton.icon(
+              icon: const Icon(Icons.keyboard_outlined),
+              label: const Text('How to add a Hebrew/Greek keyboard'),
+              onPressed: () => showKeyboardTutorialDialog(context),
+            ),
           ),
           const Divider(),
           _SectionHeader('Backup'),
@@ -264,38 +269,6 @@ class _SectionHeader extends StatelessWidget {
     return Padding(
       padding: const EdgeInsets.fromLTRB(16, 16, 16, 4),
       child: Text(title, style: Theme.of(context).textTheme.titleMedium?.copyWith(fontWeight: FontWeight.bold)),
-    );
-  }
-}
-
-class _KeyboardInstructions extends StatelessWidget {
-  const _KeyboardInstructions();
-
-  @override
-  Widget build(BuildContext context) {
-    return Column(
-      crossAxisAlignment: CrossAxisAlignment.start,
-      children: const [
-        Text(
-          "You don't need a Hebrew or Greek keyboard to use this app — all typing "
-          'happens in grading buttons and multiple-choice answers. These steps are '
-          'only if you want to type Hebrew or Greek elsewhere on your phone '
-          '(notes, search, messages).',
-          style: TextStyle(color: Colors.grey),
-        ),
-        SizedBox(height: 16),
-        Text('Hebrew (Gboard):', style: TextStyle(fontWeight: FontWeight.bold)),
-        Text('Settings → System → Languages & input → On-screen keyboard → '
-            'Gboard → Languages → Add a keyboard → Hebrew.'),
-        SizedBox(height: 12),
-        Text('Greek (Gboard):', style: TextStyle(fontWeight: FontWeight.bold)),
-        Text('Same path, add Greek instead. Switch keyboards from the globe '
-            'icon on the on-screen keyboard, or the language switcher in the '
-            "status bar once more than one is installed. If your phone doesn't "
-            'use Gboard, look for "Languages & input" in your System settings '
-            'and add the language there instead — the option exists on every '
-            'Android keyboard, just under a different menu.'),
-      ],
     );
   }
 }

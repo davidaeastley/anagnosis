@@ -92,7 +92,7 @@ void main() {
     expect(find.text('Next word'), findsOneWidget);
   });
 
-  testWidgets('Produce + Type mode shows a keyboard and grades a typed answer', (tester) async {
+  testWidgets('Produce + Type mode shows a text field and grades a typed answer', (tester) async {
     await tester.pumpWidget(MaterialApp(
       home: ParsingScreen(language: 'hebrew', parsing: DemoVocabSource(), vocab: DemoVocabSource(), progress: DemoProgressStore()),
     ));
@@ -104,11 +104,11 @@ void main() {
     await tester.pumpAndSettle();
 
     expect(find.text('Type the form'), findsOneWidget);
-    expect(find.byIcon(Icons.backspace_outlined), findsOneWidget); // the on-screen keyboard
+    expect(find.byType(TextField), findsOneWidget);
 
     // Typing something (right or wrong, doesn't matter for this check) and
     // tapping Check should reveal feedback and a Next word button.
-    await tester.tap(find.text('א').first);
+    await tester.enterText(find.byType(TextField), 'א');
     await tester.pumpAndSettle();
     await tester.ensureVisible(find.text('Check'));
     await tester.tap(find.text('Check'));

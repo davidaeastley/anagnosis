@@ -57,7 +57,7 @@ void main() {
     expect((await progress.introducedStrongs('hebrew')).length, greaterThanOrEqualTo(3));
   });
 
-  testWidgets('switching a quiz question to Type mode shows the on-screen keyboard and grades a typed answer',
+  testWidgets('switching a quiz question to Type mode shows a text field and grades a typed answer',
       (tester) async {
     final vocab = DemoVocabSource();
     final progress = DemoProgressStore();
@@ -81,11 +81,9 @@ void main() {
     await tester.pumpAndSettle();
 
     expect(find.text('Type the word'), findsOneWidget);
-    expect(find.byIcon(Icons.backspace_outlined), findsOneWidget);
+    expect(find.byType(TextField), findsOneWidget);
 
-    final letterKey = find.text('א').first;
-    await tester.ensureVisible(letterKey);
-    await tester.tap(letterKey, warnIfMissed: false);
+    await tester.enterText(find.byType(TextField), 'א');
     await tester.pumpAndSettle();
     final checkButton = find.text('Check');
     await tester.ensureVisible(checkButton);

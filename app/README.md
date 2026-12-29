@@ -1,4 +1,4 @@
-# biblical_languages
+# Anagnosis
 
 A new Flutter project.
 
