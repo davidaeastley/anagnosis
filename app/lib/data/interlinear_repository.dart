@@ -21,7 +21,36 @@ const Map<String, String> _textIdByLanguage = {
 class InterlinearRepository implements VocabSource, ParsingSource, ReadingSource {
   final Database db;
 
-  const InterlinearRepository(this.db);
+  /// The separate Septuagint asset (see data_pipeline/build_lxx.py), read
+  /// through the [ReadingSource] methods as [kSeptuagint].
+  final Database? septuagint;
+
+  /// The full-entry dictionaries (see data_pipeline/build_dictionaries.py).
+  final Database? dictionaries;
+
+  const InterlinearRepository(this.db, {this.septuagint, this.dictionaries});
+
+  @override
+  Future<List<String>> fullEntries(String language, int strong) async {
+    final rows = await dictionaries?.query(
+      'entry',
+      columns: ['body'],
+      where: 'language = ? AND strong = ?',
+      whereArgs: [language, strong],
+      orderBy: 'ord',
+    );
+    return [for (final row in rows ?? const <Map<String, Object?>>[]) row['body'] as String];
+  }
+
+  /// Where the reading methods find [language]'s verses, or null if nowhere.
+  (Database, String)? _corpus(String language) {
+    if (language == kSeptuagint) {
+      final lxx = septuagint;
+      return lxx == null ? null : (lxx, kSeptuagint);
+    }
+    final textId = _textIdByLanguage[language];
+    return textId == null ? null : (db, textId);
+  }
 
   @override
 
@@ -149,10 +178,11 @@ class InterlinearRepository implements VocabSource, ParsingSource, ReadingSource
 
   @override
   Future<ReadingVerse?> verseAt(String language, int ord) async {
-    final textId = _textIdByLanguage[language];
-    if (textId == null) return null;
+    final corpus = _corpus(language);
+    if (corpus == null) return null;
+    final (source, textId) = corpus;
 
-    final rows = await db.rawQuery(
+    final rows = await source.rawQuery(
       '''
       SELECT w.json AS json, v.ref AS ref
       FROM verse v JOIN words w ON w.verse_id = v.id
@@ -164,6 +194,11 @@ class InterlinearRepository implements VocabSource, ParsingSource, ReadingSource
     if (rows.isEmpty) return null;
 
     final arr = jsonDecode(rows.first['json'] as String) as List<dynamic>;
+    final ref = (rows.first['ref'] as String?) ?? '';
+    if (language == kSeptuagint) {
+      return ReadingVerse(ord: ord, reference: ref, words: await _septuagintWords(source, arr));
+    }
+
     final words = <ReadingWord>[];
     for (final item in arr) {
       if (item is! List || item.isEmpty) continue;
@@ -173,14 +208,32 @@ class InterlinearRepository implements VocabSource, ParsingSource, ReadingSource
       words.add(ReadingWord(surface: surface, strong: _mainStrong(strongRaw), morph: morph));
     }
 
-    return ReadingVerse(ord: ord, reference: (rows.first['ref'] as String?) ?? '', words: words);
+    return ReadingVerse(ord: ord, reference: ref, words: words);
+  }
+
+  /// Septuagint words are stored as [surface, lemma, strong, parsing code].
+  Future<List<ReadingWord>> _septuagintWords(Database source, List<dynamic> items) async {
+    final codes = {for (final item in items) (item as List<dynamic>)[3] as int};
+    final rows = await source.query('parsing', where: 'code IN (${codes.join(',')})');
+    final labels = {for (final row in rows) row['code'] as int: row['label'] as String};
+    return [
+      for (final item in items.cast<List<dynamic>>())
+        ReadingWord(
+          surface: item[0] as String,
+          lemma: item[1] as String?,
+          strong: item[2] as int?,
+          morph: null,
+          parsing: labels[item[3] as int],
+        ),
+    ];
   }
 
   @override
   Future<int> maxOrd(String language) async {
-    final textId = _textIdByLanguage[language];
-    if (textId == null) return 0;
-    final result = await db.rawQuery(
+    final corpus = _corpus(language);
+    if (corpus == null) return 0;
+    final (source, textId) = corpus;
+    final result = await source.rawQuery(
       'SELECT MAX(ord) AS m FROM verse WHERE text_id = ?',
       [textId],
     );
@@ -189,10 +242,11 @@ class InterlinearRepository implements VocabSource, ParsingSource, ReadingSource
 
   @override
   Future<List<BookInfo>> listBooks(String language) async {
-    final textId = _textIdByLanguage[language];
-    if (textId == null) return [];
+    final corpus = _corpus(language);
+    if (corpus == null) return [];
+    final (source, textId) = corpus;
 
-    final rows = await db.rawQuery(
+    final rows = await source.rawQuery(
       '''
       SELECT book, chapter, MIN(ord) AS first_ord, MAX(ord) AS last_ord
       FROM verse WHERE text_id = ?

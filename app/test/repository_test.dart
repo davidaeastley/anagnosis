@@ -23,7 +23,15 @@ void main() {
       // copy — one 93MB file on disk instead of three.
       final fixture = p.join(Directory.current.path, 'assets', 'interlinear.db');
       db = await databaseFactory.openDatabase(fixture, options: OpenDatabaseOptions(readOnly: true));
-      repo = InterlinearRepository(db);
+      final septuagint = await databaseFactoryFfi.openDatabase(
+        '${Directory.current.path}/assets/lxx.db',
+        options: OpenDatabaseOptions(readOnly: true),
+      );
+      final dictionaries = await databaseFactoryFfi.openDatabase(
+        '${Directory.current.path}/assets/dictionaries.db',
+        options: OpenDatabaseOptions(readOnly: true),
+      );
+      repo = InterlinearRepository(db, septuagint: septuagint, dictionaries: dictionaries);
     });
 
     tearDownAll(() async => db.close());
@@ -33,6 +41,26 @@ void main() {
       expect(words, hasLength(1));
       expect(words.first.rank, 1);
       expect(words.first.strong, 853); // Strong's H853, אֵת
+    });
+
+    test('the Septuagint reads from its own asset, with meanings and parsing', () async {
+      final verse = await repo.verseAt(kSeptuagint, 1);
+      expect(verse!.reference, 'Genesis 1:1');
+      final made = verse.words[2];
+      expect(made.lemma, 'ποιέω');
+      expect(made.parsing, 'verb: aorist indicative active 3rd singular');
+      expect((await repo.wordByStrong('greek', made.strong!))!.lemma, 'ποιέω');
+
+      final books = await repo.listBooks(kSeptuagint);
+      expect(books.first.displayName, 'Genesis');
+      expect(books.map((b) => b.displayName), contains('Wisdom of Solomon'));
+      expect(books.last.chapters.last.lastOrd, await repo.maxOrd(kSeptuagint));
+    });
+
+    test('full dictionary entries are found by Strong\'s number, none for Latin', () async {
+      expect((await repo.fullEntries('hebrew', 1254)).first, contains('shape, create'));
+      expect((await repo.fullEntries('greek', 26)).single, startsWith('ἀγάπη'));
+      expect(await repo.fullEntries('latin', 1), isEmpty);
     });
 
     test('top Greek word by rank is ὁ (the article)', () async {

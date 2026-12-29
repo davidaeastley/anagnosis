@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 
 import '../data/sources.dart';
 import '../data/vocab_word.dart';
+import 'dictionary_entry_screen.dart';
 
 /// A browsable vocabulary bank for one language — separate from the SRS
 /// review queue (ReviewScreen) and the graded parsing drills. Three views:
@@ -108,7 +109,7 @@ class _NewWordsListState extends State<_NewWordsList> {
     if (words.isEmpty) {
       return const Center(child: Text("You've introduced every word in this list."));
     }
-    return _WordListView(words: words, isHebrew: widget.isHebrew);
+    return _WordListView(words: words, vocab: widget.interlinear, isHebrew: widget.isHebrew);
   }
 }
 
@@ -156,7 +157,7 @@ class _KnownWordsListState extends State<_KnownWordsList> {
     if (words.isEmpty) {
       return const Center(child: Text("No words introduced yet — they'll show up here once you start reviewing."));
     }
-    return _WordListView(words: words, isHebrew: widget.isHebrew);
+    return _WordListView(words: words, vocab: widget.interlinear, isHebrew: widget.isHebrew);
   }
 }
 
@@ -241,7 +242,7 @@ class _FrequencyListState extends State<_FrequencyList> {
             ),
           );
         }
-        return _WordTile(word: _words[wordIndex], isHebrew: widget.isHebrew);
+        return _WordTile(word: _words[wordIndex], vocab: widget.interlinear, isHebrew: widget.isHebrew);
       },
     );
   }
@@ -320,7 +321,7 @@ class _DictionarySearchState extends State<_DictionarySearch> {
                     )
                   : results.isEmpty
                       ? const Center(child: Text('No matches.'))
-                      : _WordListView(words: results, isHebrew: widget.isHebrew),
+                      : _WordListView(words: results, vocab: widget.interlinear, isHebrew: widget.isHebrew),
         ),
       ],
     );
@@ -329,24 +330,26 @@ class _DictionarySearchState extends State<_DictionarySearch> {
 
 class _WordListView extends StatelessWidget {
   final List<VocabWord> words;
+  final VocabSource vocab;
   final bool isHebrew;
 
-  const _WordListView({required this.words, required this.isHebrew});
+  const _WordListView({required this.words, required this.vocab, required this.isHebrew});
 
   @override
   Widget build(BuildContext context) {
     return ListView.builder(
       itemCount: words.length,
-      itemBuilder: (context, index) => _WordTile(word: words[index], isHebrew: isHebrew),
+      itemBuilder: (context, index) => _WordTile(word: words[index], vocab: vocab, isHebrew: isHebrew),
     );
   }
 }
 
 class _WordTile extends StatelessWidget {
   final VocabWord word;
+  final VocabSource vocab;
   final bool isHebrew;
 
-  const _WordTile({required this.word, required this.isHebrew});
+  const _WordTile({required this.word, required this.vocab, required this.isHebrew});
 
   @override
   Widget build(BuildContext context) {
@@ -365,8 +368,10 @@ class _WordTile extends StatelessWidget {
   void _showDetail(BuildContext context) {
     showModalBottomSheet(
       context: context,
-      builder: (context) => Padding(
-        padding: const EdgeInsets.all(24),
+      isScrollControlled: true,
+      useSafeArea: true,
+      builder: (context) => SingleChildScrollView(
+        padding: EdgeInsets.fromLTRB(24, 24, 24, 24 + MediaQuery.viewPaddingOf(context).bottom),
         child: Column(
           mainAxisSize: MainAxisSize.min,
           crossAxisAlignment: CrossAxisAlignment.start,
@@ -389,6 +394,7 @@ class _WordTile extends StatelessWidget {
               '${word.cumulativePct.toStringAsFixed(1)}% cumulative coverage',
               style: const TextStyle(color: Colors.grey),
             ),
+            FullEntryButton(vocab: vocab, word: word),
           ],
         ),
       ),

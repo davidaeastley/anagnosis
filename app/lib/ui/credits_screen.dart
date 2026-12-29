@@ -15,6 +15,33 @@ class _Credit {
 
 const List<_Credit> _credits = [
   _Credit(
+    title: 'Hebrew dictionary — Brown-Driver-Briggs',
+    body: 'F. Brown, S. R. Driver and C. A. Briggs, 1906, in the Open Scriptures Hebrew '
+        'Lexicon transcription (Open Scriptures Hebrew Bible Project).\n'
+        'Source: https://github.com/openscriptures/HebrewLexicon',
+    license: 'CC BY 4.0 — https://creativecommons.org/licenses/by/4.0/',
+  ),
+  _Credit(
+    title: 'Greek dictionary — Thayer',
+    body: 'Joseph H. Thayer, A Greek-English Lexicon of the New Testament (1889), from '
+        'the "Thayer\'s Unabridged" electronic text based on Rob Sauers\'s theWord module. '
+        'Hebrew words quoted inside entries did not survive that conversion.',
+    license: 'The lexicon is in the public domain.',
+  ),
+  _Credit(
+    title: 'Septuagint',
+    body: 'Rahlfs\' Septuaginta (1935), with dictionary forms and parsing from '
+        'OpenScriptorium lxx-morph. Verses follow the King James numbering.\n'
+        'Source: https://github.com/OpenScriptorium/lxx-morph',
+    license: 'Text: public domain. Tagging: CC BY 4.0 — https://creativecommons.org/licenses/by/4.0/',
+  ),
+  _Credit(
+    title: 'Hebrew & Greek meanings — Strong\'s dictionaries',
+    body: 'James Strong\'s Hebrew and Greek dictionaries, JSON edition by Open Scriptures.\n'
+        'Source: https://github.com/openscriptures/strongs',
+    license: 'Text: public domain. Edition: CC BY-SA.',
+  ),
+  _Credit(
     title: 'Hebrew morphology — Open Scriptures Hebrew Bible',
     body: 'Word-by-word tagging of the Westminster Leningrad Codex.\n'
         'Source: https://github.com/openscriptures/morphhb',

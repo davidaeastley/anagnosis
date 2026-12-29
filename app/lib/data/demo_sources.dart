@@ -183,7 +183,25 @@ class DemoVocabSource implements VocabSource, ParsingSource, ReadingSource {
     ]),
   ];
 
+  static final _septuagintPassage = [
+    const ReadingVerse(ord: 1, reference: 'Genesis 1:1', words: [
+      ReadingWord(surface: 'ἐν', strong: 1722, morph: null, lemma: 'ἐν', parsing: 'preposition'),
+      ReadingWord(
+        surface: 'ἐποίησεν',
+        strong: 4160,
+        morph: null,
+        lemma: 'ποιέω',
+        parsing: 'verb: aorist indicative active 3rd singular',
+      ),
+    ]),
+  ];
+
+  @override
+  Future<List<String>> fullEntries(String language, int strong) async =>
+      language == 'hebrew' && strong == 853 ? ['Sample full entry for the object marker.'] : [];
+
   List<ReadingVerse> _passageFor(String language) => switch (language) {
+        kSeptuagint => _septuagintPassage,
         'hebrew' => _hebrewPassage,
         'latin' => _latinPassage,
         _ => _greekPassage,

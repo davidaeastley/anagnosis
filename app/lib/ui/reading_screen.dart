@@ -4,6 +4,7 @@ import '../data/sources.dart';
 import '../data/vocab_word.dart';
 import '../parsing/latin_morph_parser.dart';
 import '../parsing/morph_parser.dart';
+import 'dictionary_entry_screen.dart';
 import 'passage_selector_screen.dart';
 import 'verse_typing_screen.dart';
 
@@ -41,8 +42,14 @@ class _ReadingScreenState extends State<ReadingScreen> {
   Map<int, VocabWord> _vocabByStrong = {};
   bool _loading = true;
   bool _interlinearOn = false;
+  bool _hasSeptuagint = false;
+  bool _septuagint = false;
 
   bool get _isHebrew => widget.language == 'hebrew';
+
+  /// What [ReadingSource] is asked for; vocabulary and progress stay under
+  /// [ReadingScreen.language].
+  String get _corpus => _septuagint ? kSeptuagint : widget.language;
 
   @override
   void initState() {
@@ -52,13 +59,15 @@ class _ReadingScreenState extends State<ReadingScreen> {
 
   Future<void> _load() async {
     setState(() => _loading = true);
-    final maxOrd = await widget.reading.maxOrd(widget.language);
+    final maxOrd = await widget.reading.maxOrd(_corpus);
+    final hasSeptuagint = widget.language == 'greek' && await widget.reading.maxOrd(kSeptuagint) > 0;
     final known = await widget.progress.introducedStrongs(widget.language);
-    final verse = await widget.reading.verseAt(widget.language, _ord);
+    final verse = await widget.reading.verseAt(_corpus, _ord);
     final vocabByStrong = await _loadVocabFor(verse);
     if (!mounted) return;
     setState(() {
       _maxOrd = maxOrd;
+      _hasSeptuagint = hasSeptuagint;
       _known = known;
       _verse = verse;
       _vocabByStrong = vocabByStrong;
@@ -84,7 +93,7 @@ class _ReadingScreenState extends State<ReadingScreen> {
       _loading = true;
       _ord = ord;
     });
-    final verse = await widget.reading.verseAt(widget.language, ord);
+    final verse = await widget.reading.verseAt(_corpus, ord);
     final vocabByStrong = await _loadVocabFor(verse);
     if (!mounted) return;
     setState(() {
@@ -94,11 +103,19 @@ class _ReadingScreenState extends State<ReadingScreen> {
     });
   }
 
+  void _switchCorpus(bool septuagint) {
+    if (septuagint == _septuagint) return;
+    _septuagint = septuagint;
+    _ord = 1;
+    _load();
+  }
+
   Future<void> _openPassageSelector() async {
     final ord = await Navigator.of(context).push<int>(
       MaterialPageRoute(
         builder: (_) => PassageSelectorScreen(
           language: widget.language,
+          corpus: _corpus,
           reading: widget.reading,
           vocab: widget.vocab,
           progress: widget.progress,
@@ -122,8 +139,10 @@ class _ReadingScreenState extends State<ReadingScreen> {
     if (!mounted) return;
     showModalBottomSheet(
       context: context,
-      builder: (context) => Padding(
-        padding: const EdgeInsets.all(24),
+      isScrollControlled: true,
+      useSafeArea: true,
+      builder: (context) => SingleChildScrollView(
+        padding: EdgeInsets.fromLTRB(24, 24, 24, 24 + MediaQuery.viewPaddingOf(context).bottom),
         child: Column(
           mainAxisSize: MainAxisSize.min,
           crossAxisAlignment: CrossAxisAlignment.start,
@@ -141,8 +160,17 @@ class _ReadingScreenState extends State<ReadingScreen> {
               Text(vocabWord.gloss ?? '', style: const TextStyle(fontSize: 16)),
               const SizedBox(height: 4),
               Text('Rank #${vocabWord.rank} by frequency', style: const TextStyle(color: Colors.grey)),
+              FullEntryButton(vocab: widget.vocab, word: vocabWord),
             ] else
               const Text('No vocabulary entry found for this word.', style: TextStyle(color: Colors.grey)),
+            if (word.lemma != null) ...[
+              const SizedBox(height: 8),
+              Text('Dictionary form: ${word.lemma}', style: const TextStyle(fontSize: 18)),
+            ],
+            if (word.parsing != null) ...[
+              const SizedBox(height: 4),
+              Text(word.parsing!, style: const TextStyle(fontSize: 16)),
+            ],
             if (parsed != null) ...[
               const Divider(height: 32),
               Text('${parsed.partOfSpeech} parse', style: Theme.of(context).textTheme.titleMedium),
@@ -195,9 +223,27 @@ class _ReadingScreenState extends State<ReadingScreen> {
       ),
       body: _loading
           ? const Center(child: CircularProgressIndicator())
-          : _verse == null
-              ? const Center(child: Text('Verse not found.'))
-              : _buildVerse(_verse!),
+          : Column(
+              children: [
+                if (_hasSeptuagint)
+                  Padding(
+                    padding: const EdgeInsets.fromLTRB(24, 16, 24, 0),
+                    child: SegmentedButton<bool>(
+                      segments: const [
+                        ButtonSegment(value: false, label: Text('New Testament')),
+                        ButtonSegment(value: true, label: Text('Septuagint')),
+                      ],
+                      selected: {_septuagint},
+                      onSelectionChanged: (s) => _switchCorpus(s.first),
+                    ),
+                  ),
+                Expanded(
+                  child: _verse == null
+                      ? const Center(child: Text('Verse not found.'))
+                      : _buildVerse(_verse!),
+                ),
+              ],
+            ),
       bottomNavigationBar: SafeArea(
         child: Padding(
           padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 8),
@@ -309,7 +355,7 @@ class _ReadingScreenState extends State<ReadingScreen> {
             if (_interlinearOn) ...[
               const SizedBox(height: 2),
               Text(
-                vocabWord?.transliteration ?? '',
+                vocabWord?.transliteration ?? word.lemma ?? '',
                 style: const TextStyle(fontSize: 11, fontStyle: FontStyle.italic, color: Colors.black54),
               ),
               Text(

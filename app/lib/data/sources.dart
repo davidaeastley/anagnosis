@@ -8,11 +8,16 @@ import 'vocab_word.dart';
 /// Every language this app currently teaches, in the order shown in the UI.
 const List<String> kSupportedLanguages = ['hebrew', 'greek', 'latin'];
 
+/// The Septuagint: a second Greek corpus for [ReadingSource], not a language of
+/// its own — vocabulary and progress for it are still filed under 'greek'.
+const String kSeptuagint = 'lxx';
+
 /// Display name for a language code, e.g. for screen titles.
 String languageLabel(String language) => switch (language) {
       'hebrew' => 'Hebrew',
       'greek' => 'Greek',
       'latin' => 'Latin',
+      kSeptuagint => 'Septuagint',
       _ => language,
     };
 
@@ -138,7 +143,19 @@ class ReadingWord {
   final String surface;
   final int? strong;
   final String? morph;
-  const ReadingWord({required this.surface, required this.strong, required this.morph});
+
+  /// Dictionary form and ready-to-show parsing, for corpora (the Septuagint)
+  /// that supply these instead of a [morph] tag.
+  final String? lemma;
+  final String? parsing;
+
+  const ReadingWord({
+    required this.surface,
+    required this.strong,
+    required this.morph,
+    this.lemma,
+    this.parsing,
+  });
 }
 
 class ReadingVerse {
@@ -192,6 +209,15 @@ const Map<String, String> kGreekBookNames = {
   '1john': '1 John', '2john': '2 John', '3john': '3 John', 'jude': 'Jude', 'rev': 'Revelation',
 };
 
+/// Books the Septuagint has beyond the Hebrew canon.
+const Map<String, String> kSeptuagintBookNames = {
+  '1esd': '1 Esdras', 'tob': 'Tobit', 'jdt': 'Judith', 'addesth': 'Additions to Esther',
+  'wis': 'Wisdom of Solomon', 'sir': 'Sirach', 'bar': 'Baruch', 'sg3': 'Song of the Three',
+  'sus': 'Susanna', 'bel': 'Bel and the Dragon', 'prman': 'Prayer of Manasseh',
+  '1macc': '1 Maccabees', '2macc': '2 Maccabees', '3macc': '3 Maccabees',
+  '4macc': '4 Maccabees', 'ps151': 'Psalm 151',
+};
+
 /// [bookCode] as stored in `verse.book` -> a display name. Latin's codes are
 /// already full words (e.g. "song_of_solomon"), so they're title-cased
 /// mechanically rather than needing their own lookup table.
@@ -199,6 +225,7 @@ String bookDisplayName(String language, String bookCode) {
   final known = switch (language) {
     'hebrew' => kHebrewBookNames[bookCode],
     'greek' => kGreekBookNames[bookCode],
+    kSeptuagint => kHebrewBookNames[bookCode] ?? kSeptuagintBookNames[bookCode],
     _ => null,
   };
   if (known != null) return known;
@@ -227,7 +254,8 @@ PassageDifficulty passageDifficultyFromRanks(List<int> ranks) {
   return PassageDifficulty.hard;
 }
 
-/// Abstraction over "where reading-mode passages come from" — Pillar 3.
+/// Abstraction over "where reading-mode passages come from" — Pillar 3. The
+/// `language` argument names a corpus: a supported language, or [kSeptuagint].
 abstract class ReadingSource {
   /// The verse at position [ord] (1-based, in canonical book order) for
   /// [language], or null past the end of the corpus.
@@ -257,6 +285,10 @@ abstract class ReadingSource {
 abstract class VocabSource {
   Future<List<VocabWord>> wordsByRank(String language, {required int offset, required int limit});
   Future<VocabWord?> wordByStrong(String language, int strong);
+
+  /// The full lexicon entries behind a word's one-line gloss: Brown-Driver-Briggs
+  /// for Hebrew (homographs give several), Thayer for Greek, none for Latin.
+  Future<List<String>> fullEntries(String language, int strong);
   Future<int> totalWordCount(String language);
 
   /// Free-text lookup across [language]'s vocabulary — matches a substring of

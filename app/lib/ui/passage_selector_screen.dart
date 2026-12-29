@@ -9,6 +9,9 @@ import 'teach_passage_screen.dart';
 /// routes through [TeachPassageScreen] first.
 class PassageSelectorScreen extends StatefulWidget {
   final String language;
+
+  /// The text being browsed (see [ReadingSource]); vocabulary stays under [language].
+  final String corpus;
   final ReadingSource reading;
   final VocabSource vocab;
   final ProgressStore progress;
@@ -16,6 +19,7 @@ class PassageSelectorScreen extends StatefulWidget {
   const PassageSelectorScreen({
     super.key,
     required this.language,
+    required this.corpus,
     required this.reading,
     required this.vocab,
     required this.progress,
@@ -31,7 +35,7 @@ class _PassageSelectorScreenState extends State<PassageSelectorScreen> {
   @override
   void initState() {
     super.initState();
-    widget.reading.listBooks(widget.language).then((books) {
+    widget.reading.listBooks(widget.corpus).then((books) {
       if (mounted) setState(() => _books = books);
     });
   }
@@ -41,6 +45,7 @@ class _PassageSelectorScreenState extends State<PassageSelectorScreen> {
       MaterialPageRoute(
         builder: (_) => TeachPassageScreen(
           language: widget.language,
+          corpus: widget.corpus,
           reading: widget.reading,
           vocab: widget.vocab,
           progress: widget.progress,
@@ -56,7 +61,7 @@ class _PassageSelectorScreenState extends State<PassageSelectorScreen> {
   Widget build(BuildContext context) {
     final books = _books;
     return Scaffold(
-      appBar: AppBar(title: Text('${languageLabel(widget.language)} passages')),
+      appBar: AppBar(title: Text('${languageLabel(widget.corpus)} passages')),
       body: books == null
           ? const Center(child: CircularProgressIndicator())
           : ListView.builder(

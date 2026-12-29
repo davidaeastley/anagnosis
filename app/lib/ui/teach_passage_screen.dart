@@ -10,6 +10,7 @@ import '../data/vocab_word.dart';
 /// PassageSelectorScreen to bubble up to the reading screen underneath it.
 class TeachPassageScreen extends StatefulWidget {
   final String language;
+  final String corpus;
   final ReadingSource reading;
   final VocabSource vocab;
   final ProgressStore progress;
@@ -19,6 +20,7 @@ class TeachPassageScreen extends StatefulWidget {
   const TeachPassageScreen({
     super.key,
     required this.language,
+    required this.corpus,
     required this.reading,
     required this.vocab,
     required this.progress,
@@ -44,7 +46,7 @@ class _TeachPassageScreenState extends State<TeachPassageScreen> {
   Future<void> _load() async {
     final strongs = <int>{};
     for (var ord = widget.firstOrd; ord <= widget.lastOrd; ord++) {
-      final verse = await widget.reading.verseAt(widget.language, ord);
+      final verse = await widget.reading.verseAt(widget.corpus, ord);
       if (verse == null) continue;
       for (final word in verse.words) {
         if (word.strong != null) strongs.add(word.strong!);

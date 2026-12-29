@@ -17,7 +17,11 @@ import 'progress_repository.dart';
 /// missing Latin.
 const int kInterlinearAssetVersion = 4; // 1 = Hebrew+Greek only; 2 = +Latin; 3 = Latin gloss fix; 4 = Hebrew/Greek gloss fix (Strong's definition, not KJV usage)
 
-/// Opens the two on-device databases for the real (mobile/desktop) app:
+/// Same role as [kInterlinearAssetVersion], for assets/lxx.db.
+const int kSeptuagintAssetVersion = 1;
+const int kDictionariesAssetVersion = 1;
+
+/// Opens the on-device databases for the real (mobile/desktop) app:
 ///   - interlinear.db: read-only, bundled as a Flutter asset, copied once to
 ///     a writable location on first launch (sqflite needs a real file path),
 ///     and re-copied whenever kInterlinearAssetVersion goes up.
@@ -25,26 +29,33 @@ const int kInterlinearAssetVersion = 4; // 1 = Hebrew+Greek only; 2 = +Latin; 3 
 ///     synced anywhere — this is the whole point of "local-only progress".
 class DatabaseProvider {
   static Future<InterlinearRepository> openInterlinear() async {
-    final docsDir = await getApplicationDocumentsDirectory();
-    final dbPath = p.join(docsDir.path, 'interlinear.db');
-    final versionPath = p.join(docsDir.path, 'interlinear.version');
+    final db = await _openAsset('interlinear', kInterlinearAssetVersion);
+    final septuagint = await _openAsset('lxx', kSeptuagintAssetVersion);
+    final dictionaries = await _openAsset('dictionaries', kDictionariesAssetVersion);
+    return InterlinearRepository(db, septuagint: septuagint, dictionaries: dictionaries);
+  }
 
-    final versionFile = File(versionPath);
+  /// Copies assets/[name].db to app storage if missing or older than
+  /// [version], then opens it read-only.
+  static Future<Database> _openAsset(String name, int version) async {
+    final docsDir = await getApplicationDocumentsDirectory();
+    final dbPath = p.join(docsDir.path, '$name.db');
+    final versionFile = File(p.join(docsDir.path, '$name.version'));
+
     final installedVersion = await versionFile.exists()
         ? int.tryParse(await versionFile.readAsString())
         : null;
 
-    if (!await File(dbPath).exists() || installedVersion != kInterlinearAssetVersion) {
-      final bytes = await rootBundle.load('assets/interlinear.db');
+    if (!await File(dbPath).exists() || installedVersion != version) {
+      final bytes = await rootBundle.load('assets/$name.db');
       await File(dbPath).writeAsBytes(
         bytes.buffer.asUint8List(bytes.offsetInBytes, bytes.lengthInBytes),
         flush: true,
       );
-      await versionFile.writeAsString('$kInterlinearAssetVersion', flush: true);
+      await versionFile.writeAsString('$version', flush: true);
     }
 
-    final db = await openDatabase(dbPath, readOnly: true);
-    return InterlinearRepository(db);
+    return openDatabase(dbPath, readOnly: true);
   }
 
   static Future<ProgressRepository> openProgress() async {
