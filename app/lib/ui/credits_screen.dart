@@ -15,6 +15,21 @@ class _Credit {
 
 const List<_Credit> _credits = [
   _Credit(
+    title: 'Hebrew morphology — Open Scriptures Hebrew Bible',
+    body: 'Word-by-word tagging of the Westminster Leningrad Codex.\n'
+        'Source: https://github.com/openscriptures/morphhb',
+    license: 'CC BY 4.0 — https://creativecommons.org/licenses/by/4.0/',
+  ),
+  _Credit(
+    title: 'Greek New Testament — SBLGNT and MorphGNT',
+    body: 'The SBL Greek New Testament, edited by Michael W. Holmes (Society of '
+        'Biblical Literature and Logos Bible Software), with morphological '
+        'tagging from MorphGNT, edited by James K. Tauber.\n'
+        'Source: https://github.com/morphgnt/sblgnt',
+    license: 'Text: CC BY 4.0. Tagging: CC BY-SA 3.0 — '
+        'https://creativecommons.org/licenses/by-sa/3.0/',
+  ),
+  _Credit(
     title: 'Hebrew & Greek interlinear text',
     body: 'Strong\'s-tagged Old Testament (Hebrew) and New Testament (Greek) '
         'text, morphology, and lexical data, built on the Aletheia project\'s '
@@ -23,9 +38,7 @@ const List<_Credit> _credits = [
   ),
   _Credit(
     title: 'Latin New Testament — PROIEL Treebank',
-    body: 'Lewis, Charlton T. and Charles Short. A Latin Dictionary. Perseus '
-        'Digital Library, Tufts University. http://www.perseus.tufts.edu/. '
-        'Hand-tagged Vulgate New Testament morphology and dependency data, '
+    body: 'Hand-tagged Vulgate New Testament morphology and dependency data, '
         'from the Syntacticus / PROIEL Treebank project.\n'
         'Source: https://github.com/syntacticus/syntacticus-treebank-data',
     license: 'CC BY-NC-SA 4.0 — https://creativecommons.org/licenses/by-nc-sa/4.0/',

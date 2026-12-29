@@ -14,8 +14,8 @@ const Map<String, String> _textIdByLanguage = {
   'latin': 'latin_vulgate',
 };
 
-/// Read-only access to the bundled `interlinear.db` asset (words, wordocc,
-/// strongs, word_frequency, etc. — see data_pipeline/build_data.py for how
+/// Read-only access to the bundled `interlinear.db` asset (words, verse,
+/// word_frequency — see data_pipeline/build_data.py for how
 /// it's built). Takes an already-opened [Database] so it can be tested with
 /// sqflite_common_ffi against a real copy of the file, with no device needed.
 class InterlinearRepository implements VocabSource, ParsingSource, ReadingSource {

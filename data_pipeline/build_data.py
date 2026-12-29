@@ -10,16 +10,15 @@ single canonical copy (it's also what the integration tests in app/test read
 from). Don't regenerate a separate copy elsewhere; it will just go stale.
 
 What it does:
-  1. Copies only the tables needed for the language-learning app (words, wordocc,
-     strongs, strongs_text, bdb, bdb_map, thayer, heading, and verse rows for the
-     heb/grk/lxx/lxxa text_ids) into a new, slim SQLite file.
+  1. Copies only the `words` and `verse` rows the app reads (the heb and grk
+     text_ids) into a new, slim SQLite file.
   2. Builds a new `word_frequency` table from `wordocc`, joined to `strongs`/`strongs_text`
      for lemma/transliteration/gloss, with rank and cumulative-coverage percentage —
      the ordering data Pillar 1 (frequency-ordered vocab SRS) needs.
 
-Excluded on purpose: every *_fts* search-index table, enc_*, tg_*, jst*, tv*, kjvs,
-app_json, meta, book, text, and all non-interlinear verse rows (bom/dc/pgp/apoc
-reading texts) — none of that is used by this app.
+Everything else stays out on purpose: none of it is used by this app, and the
+asset is published with the repository, so it should carry only what is needed
+(and keep under GitHub's 100 MB file limit).
 """
 
 import sqlite3
@@ -32,18 +31,7 @@ LANGUAGES = {
     1: ("greek", "grk"),
 }
 
-NEEDED_TABLES = [
-    "words",
-    "wordocc",
-    "strongs",
-    "strongs_text",
-    "bdb",
-    "bdb_map",
-    "thayer",
-    "heading",
-]
-
-INTERLINEAR_TEXT_IDS = ("heb", "grk", "lxx", "lxxa")
+INTERLINEAR_TEXT_IDS = ("heb", "grk")
 
 
 def copy_table(src, dst, table_name, where_clause=None, params=()):
@@ -154,19 +142,17 @@ def main():
     src = sqlite3.connect(src_path)
     dst = sqlite3.connect(dst_path)
 
-    print("Copying interlinear tables...")
-    for t in NEEDED_TABLES:
-        n = copy_table(src, dst, t)
-        print(f"  {t}: {n} rows")
-
-    print("Copying verse rows (heb/grk/lxx/lxxa only)...")
+    print("Copying verse and word rows (heb/grk only)...")
     placeholders = ",".join("?" for _ in INTERLINEAR_TEXT_IDS)
+    in_texts = f"text_id IN ({placeholders})"
+    n = copy_table(src, dst, "verse", where_clause=in_texts, params=INTERLINEAR_TEXT_IDS)
+    print(f"  verse: {n} rows")
     n = copy_table(
-        src, dst, "verse",
-        where_clause=f"text_id IN ({placeholders})",
+        src, dst, "words",
+        where_clause=f"verse_id IN (SELECT id FROM verse WHERE {in_texts})",
         params=INTERLINEAR_TEXT_IDS,
     )
-    print(f"  verse: {n} rows")
+    print(f"  words: {n} rows")
 
     print("Building word_frequency table...")
     n = build_word_frequency(src, dst)

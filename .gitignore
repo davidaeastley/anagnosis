@@ -3,3 +3,6 @@
 app/build/
 app/.dart_tool/
 data_pipeline/latin/.venv/
+
+# Large download used only to re-run the Latin tagging step
+data_pipeline/latin/*.whl
