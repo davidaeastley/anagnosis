@@ -60,6 +60,11 @@ void main() {
     test('full dictionary entries are found by Strong\'s number, none for Latin', () async {
       expect((await repo.fullEntries('hebrew', 1254)).first, contains('shape, create'));
       expect((await repo.fullEntries('greek', 26)).single, startsWith('ἀγάπη'));
+      // λόγος quotes דָּבָר, which the source text had garbled into Greek letters.
+      final logos = (await repo.fullEntries('greek', 3056)).single;
+      expect(logos, contains('\u05d3\u05b8\u05bc\u05d1\u05b8\u05e8'));
+      expect(logos, isNot(contains('γΘ')));
+      expect(logos, contains('λέγω'));
       expect(await repo.fullEntries('latin', 1), isEmpty);
     });
 

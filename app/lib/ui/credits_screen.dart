@@ -25,7 +25,8 @@ const List<_Credit> _credits = [
     title: 'Greek dictionary — Thayer',
     body: 'Joseph H. Thayer, A Greek-English Lexicon of the New Testament (1889), from '
         'the "Thayer\'s Unabridged" electronic text based on Rob Sauers\'s theWord module. '
-        'Hebrew words quoted inside entries did not survive that conversion.',
+        'Hebrew words quoted inside entries were garbled in that conversion and have '
+        'been restored automatically, so an occasional one may still be wrong.',
     license: 'The lexicon is in the public domain.',
   ),
   _Credit(

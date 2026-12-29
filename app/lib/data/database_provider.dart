@@ -19,7 +19,7 @@ const int kInterlinearAssetVersion = 4; // 1 = Hebrew+Greek only; 2 = +Latin; 3 
 
 /// Same role as [kInterlinearAssetVersion], for assets/lxx.db.
 const int kSeptuagintAssetVersion = 1;
-const int kDictionariesAssetVersion = 1;
+const int kDictionariesAssetVersion = 2; // 2 = Hebrew inside Thayer repaired
 
 /// Opens the on-device databases for the real (mobile/desktop) app:
 ///   - interlinear.db: read-only, bundled as a Flutter asset, copied once to
